@@ -3,13 +3,17 @@
 self.APP = {
   id: 'needs-list',
   name: 'Needs List',
-  version: '1.0.3',
+  version: '1.0.4',
   url: 'https://jimperry-panda2770.github.io/needs-list/',
   // The address that receives feedback. It can only add feedback, never show it.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
-  // The page that lists all the apps. Credits links to it.
+  // The page that lists all the apps. The menu and About this app link to it.
   more: 'https://jimperry-panda2770.github.io/app-list/',
   notes: [
+    { version: '1.0.4', date: 'December 26, 2026', main: 'Our other apps are easier to find.', items: [
+      'More of our apps is now its own choice in the menu. It opens the list of all our apps.',
+      'Credits is now called About this app. It still shows who made it.'
+    ] },
     { version: '1.0.3', date: 'December 26, 2026', main: 'Simpler example names, and clearer names for the two cups.', items: [
       'The example places are now Grandma, Day program and Social club.',
       'The everyday water cup and the store refill cup have their own names.',
