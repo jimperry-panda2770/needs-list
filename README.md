@@ -24,7 +24,7 @@ Raise `version` and add a note at the top of the list in `version.js`. Phones th
 
 - `index.html`, `styles.css`, `app.js`: the app
 - `version.js`: the version number, the What's new notes and the addresses the app uses
-- `starter.js`: the ready-made lists
+- `starter.js`: the ready-made lists and example places
 - `sw.js`: opens the app without a signal and handles updates
 - `manifest.webmanifest`, the `icon-` files, `qr.svg`: installing and sharing
 

@@ -3,13 +3,25 @@
 self.APP = {
   id: 'needs-list',
   name: 'Needs List',
-  version: '1.0.1',
+  version: '1.0.3',
   url: 'https://jimperry-panda2770.github.io/needs-list/',
   // The address that receives feedback. It can only add feedback, never show it.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
   // The page that lists all the apps. Credits links to it.
   more: 'https://jimperry-panda2770.github.io/app-list/',
   notes: [
+    { version: '1.0.3', date: 'December 26, 2026', main: 'Simpler example names, and clearer names for the two cups.', items: [
+      'The example places are now Grandma, Day program and Social club.',
+      'The everyday water cup and the store refill cup have their own names.',
+      'Places and lists you already have stay just as they are.'
+    ] },
+    { version: '1.0.2', date: 'December 26, 2026', main: 'Set up every place you go inside the app, with examples to start from.', items: [
+      'Setup shows all your places in one list. Add, edit or remove each one, with its days, time and extra things.',
+      'Example lists and places come built in. Keep them, clear them all, or take off just one. To get them in a list you already have, open Settings, then Examples.',
+      'You can add a place from Lists too.',
+      'Setup no longer asks for a file.',
+      'The controls for sharing one phone are gone, because each person has the app on their own phone. If you already added someone, they stay.'
+    ] },
     { version: '1.0.1', date: 'December 26, 2026', main: 'A clearer read aloud button.', items: [
       'The read aloud button is now a letter A with sound waves, so it doesn\u2019t look like a volume switch.'
     ] },

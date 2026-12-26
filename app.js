@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const APP = window.APP, VERSION = APP.version, READY = window.READY_LISTS; // the version and its notes live in version.js
+const APP = window.APP, VERSION = APP.version, READY = window.READY_LISTS, PLACES = window.EXAMPLE_PLACES; // the version and its notes live in version.js
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app'), sheet = $('#sheet'), tour = $('#tour');
 
@@ -79,6 +79,7 @@ function applyLook() {
 }
 
 /* ---------- People, days and what is needed ---------- */
+const many = () => D.people.length > 1; // one person on each phone. The controls for more only show where someone already added them.
 const me = () => D.people.find(p => p.id === D.me) || D.people[0];
 const listOf = (id, p = me()) => p.lists.find(l => l.id === id), outingOf = (id, p = me()) => p.outings.find(o => o.id === id);
 // A new day starts at 4 AM unless Settings says otherwise, so a late night keeps its checks.
@@ -89,6 +90,21 @@ function clearOld() { const t = today(); let any = false; for (const p of D.peop
 const sample = o => ({ id: newId(), name: o[0], wx: o[1] || '', home: o[2] === true });
 const readyList = k => { const r = READY.find(x => x.key === k); return { id: newId(), name: r.name, icon: r.icon, when: r.when, items: r.items.map(i => sample(Array.isArray(i) ? i : [i])) }; };
 const newPerson = (name, hue, keys) => okPerson({ id: newId(), name, hue, lists: keys.map(readyList), outings: [], week: [] });
+const STARTERS = READY.filter(r => r.start), startKeys = STARTERS.map(r => r.key);
+const readyIn = (p, r) => p.lists.find(l => same(l.name) === same(r.name) || r.was && same(l.name) === same(r.was));
+const placeIn = (p, x) => p.outings.find(o => same(o.name) === same(x.name));
+const outLists = p => p.lists.filter(l => l.when !== 'daily').map(l => l.id);
+// Puts in every example that isn't there yet. Nothing the person added or changed is taken away.
+function addExamples(p) {
+  for (const r of STARTERS) { const l = readyIn(p, r), x = readyList(r.key); if (l) l.items.push(...x.items.filter(i => !l.items.some(o => same(o.name) === same(i.name)))); else { p.lists.push(x); if (x.when !== 'daily') p.outings.forEach(o => o.lists.push(x.id)); } }
+  for (const x of PLACES) {
+    let o = placeIn(p, x); if (!o) p.outings.push(o = { id: newId(), name: x.name, lists: outLists(p), items: [] });
+    for (const [d, extras] of Object.entries(x.days)) { let e = p.week[d].find(e => e.outing === o.id); if (!e) p.week[d].push(e = { id: newId(), outing: o.id, leave: '', extras: [] }); extras.filter(n => !e.extras.some(i => same(i.name) === same(n))).forEach(n => e.extras.push(sample([n, '', true]))); }
+  }
+}
+function dropOuting(p, id) { p.outings = p.outings.filter(o => o.id !== id); p.week = p.week.map(l => l.filter(e => e.outing !== id)); Object.values(p.days).forEach(d => { if (d.swap) d.swap = d.swap.filter(e => e.outing !== id); }); }
+function dropList(p, id) { p.lists = p.lists.filter(l => l.id !== id); p.outings.forEach(o => { o.lists = o.lists.filter(i => i !== id); }); }
+const examplePlaces = p => PLACES.map(x => placeIn(p, x)).filter(Boolean), exampleLists = p => STARTERS.map(x => readyIn(p, x)).filter(Boolean);
 // The cards for one day. Tomorrow leaves out the every-day lists and the last check, because those can't be done ahead.
 function cards(p, d) {
   const out = [], used = new Set(), es = entries(p, d), ahead = d > today();
@@ -182,8 +198,9 @@ const SCREENS = {
   today(p) {
     const d = view(), ahead = d > today(), es = entries(p, d).filter(e => outingOf(e.outing, p)), all = cards(p, d), main = all.filter(c => c.kind !== 'last'), last = all.filter(c => c.kind === 'last' && !p.days[d]?.left[c.entry]), left = main.reduce((a, c) => a + undone(p, d, c).length, 0), lastLeft = last.reduce((a, c) => a + undone(p, d, c).length, 0);
     const wx = skyText(d), hasWx = p.lists.some(l => l.items.some(i => i.wx));
-    return `<div class="hd"><button class="who1" data-do="people" aria-haspopup="dialog" aria-label="${esc(p.name)}. Switch person">${face(p)}</button><div class="dayname"><h1 tabindex="-1">${ahead ? 'Pack for ' : ''}${dayName(d)}</h1><p>${esc(p.name)}${wx ? ', ' + wx : ''}</p></div>${speakBtn()}<button class="chip" data-do="ahead">${ahead ? 'Today' : 'Tomorrow'}</button></div>
-    ${hasWx && !D.settings.weather && !D.seen.wx && es.length ? '<div class="once"><p>Want the <b>weather</b> to pick coats and gloves?</p><button class="btn" data-do="wxon">Yes</button><button class="btn" data-do="wxoff">No</button></div>' : ''}
+    return `<div class="hd"><button class="who1" data-do="${many() ? 'people' : 'person'}" data-id="${p.id}" aria-haspopup="dialog" aria-label="${esc(p.name)}. ${many() ? 'Switch person' : 'Change name or color'}">${face(p)}</button><div class="dayname"><h1 tabindex="-1">${ahead ? 'Pack for ' : ''}${dayName(d)}</h1><p>${esc(p.name)}${wx ? ', ' + wx : ''}</p></div>${speakBtn()}<button class="chip" data-do="ahead">${ahead ? 'Today' : 'Tomorrow'}</button></div>
+    ${hasWx && !D.settings.weather && !D.seen.wx && !D.seen.askex && es.length ? '<div class="once"><p>Want the <b>weather</b> to pick coats and gloves?</p><button class="btn" data-do="wxon">Yes</button><button class="btn" data-do="wxoff">No</button></div>' : ''}
+    ${D.seen.askex && examplePlaces(p).length ? '<div class="once"><p>The places here are <b>examples</b>.</p><button class="btn" data-do="exkeep">Keep</button><button class="btn" data-do="examples">Change</button></div>' : ''}
     ${es.length ? `<ul class="trips" aria-label="Outings">${es.map(e => tripBar(p, e, d)).join('')}</ul>` : `<div class="trips"><p class="trip none">${ahead ? 'No outing planned.' : 'No outing today.'} <button class="link inline" data-do="day" data-id="${d}">Add one</button></p></div>`}
     ${main.length ? `<ul class="cards">${main.map(c => cardHtml(p, d, c, es.length > 0)).join('')}</ul>` : `<p class="empty">${p.lists.length ? ahead ? 'Nothing to pack ahead.' : 'Nothing needed right now.' : 'No lists yet. Open Lists to add some.'}</p>`}
     ${last.length ? `<ul class="cards final">${last.map(c => cardHtml(p, d, c)).join('')}</ul>` : ''}
@@ -202,7 +219,7 @@ const SCREENS = {
     return `${title('Lists', `<button class="chip" data-do="newlist" aria-haspopup="dialog">${icon('plus')}Add</button>`)}
     ${p.lists.length + p.outings.length > 4 || seek ? `<label class="sr" for="seek">Search lists and things</label><input id="seek" type="search" autocomplete="off" placeholder="Search lists and things" value="${esc(seek)}">` : ''}
     ${L.length ? `<ul class="ledger rows">${L.map(l => row(l, 'list', l.icon, [plural(l.items.length, 'thing'), l.when === 'out' ? used(l) : WHEN[l.when]].join(' · '))).join('')}</ul>` : `<p class="empty">${q ? 'No lists match that.' : 'No lists yet. Tap Add.'}</p>`}
-    ${O.length || !q ? `<h2>Outings</h2>${O.length ? `<ul class="ledger rows">${O.map(o => row(o, 'outing', 'door', andList(DAYS.filter((_, i) => p.week[i].some(e => e.outing === o.id)).map(x => x.slice(0, 3))) || 'Not in the week yet')).join('')}</ul>` : '<p class="empty">Places you go. Add one from Week.</p>'}` : ''}`;
+    ${O.length || !q ? `<div class="hd sub"><h2>Places you go</h2><button class="chip" data-do="place" aria-haspopup="dialog">${icon('plus')}Add</button></div>${O.length ? `<ul class="ledger rows">${O.map(o => row(o, 'outing', 'door', placeDays(p, o) || 'Not in the week yet')).join('')}</ul>` : '<p class="empty">None yet. Tap Add.</p>'}` : ''}`;
   },
   home(p) {
     const rows = (l, k) => `<ul class="ledger rows">${l.map(i => `<li><div class="who"><h3>${esc(i.name)}</h3>${i.from ? `<p>${k === 'home' ? 'Went to ' : 'From '}${esc(i.from)}${i.on < today() ? ', ' + shortDate(i.on) : ''}</p>` : ''}</div><button class="btn" data-do="got" data-id="${i.id}" data-kind="${k}" aria-label="${k === 'home' ? 'Got it back' : 'Restocked'}: ${esc(i.name)}">${k === 'home' ? 'Got it' : 'Restocked'}</button></li>`).join('')}</ul>`;
@@ -261,7 +278,7 @@ function oneNext(k, v, key) {
 /* ---------- Leaving, and what comes home ---------- */
 const tripOf = (id, d = view()) => entries(me(), d).find(e => e.id === id);
 function readySheet(e) {
-  open('Huzzah! Ready to go', `<div class="party" aria-hidden="true"></div><p class="long">You have everything for ${esc(outingOf(e.outing).name)}.</p>${homeNote(e)}<button class="btn main big" data-foot data-do="leavenow" data-id="${e.id}">We're leaving</button>`, null, 'Not yet'); party(); say('Huzzah! Ready to go');
+  open('Huzzah! Ready to go', `<div class="party" aria-hidden="true"></div><p class="long">You have everything for ${esc(outingOf(e.outing).name)}.</p>${homeNote(e)}<button class="btn main big" data-foot data-do="leavenow" data-id="${e.id}">I'm leaving</button>`, null, 'Not yet'); party(); say('Huzzah! Ready to go');
 }
 const taking = e => { const p = me(), d = view(); return cards(p, d).filter(c => c.kind !== 'last' && c.kind !== 'daily' && forEntry(c, e)).flatMap(c => c.items).filter(i => i.home && state(p, d, i.k) === 1); };
 const homeNote = e => { const l = taking(e).map(i => esc(i.name)); return l.length ? `<p>To bring home: <b>${andList(l)}</b>.</p>` : ''; };
@@ -305,10 +322,36 @@ function entrySheet(id) {
 }
 function outingSheet(id) {
   const p = me(), o = outingOf(id);
-  open(o.name, `<form><div><label for="name">Name</label><input id="name" name="name" maxlength="60" autocomplete="off" value="${esc(o.name)}" required></div><fieldset><legend>Lists it needs</legend>${chips('l', p.lists.filter(l => l.when !== 'daily').map(l => [l.id, l.name]), o.lists)}<span class="hint">Every-day lists always show.</span></fieldset>${extraFields(o.items, 'Always bring', 'Always bring, and bring home')}<p class="error" role="alert"></p><button class="btn main big" type="submit">Save</button></form><button class="link" data-do="delouting" data-id="${o.id}">Remove this outing</button>`, f => {
+  open(o.name, `<form><div><label for="name">Name</label><input id="name" name="name" maxlength="60" autocomplete="off" value="${esc(o.name)}" required></div><fieldset><legend>Lists it needs</legend>${chips('l', p.lists.filter(l => l.when !== 'daily').map(l => [l.id, l.name]), o.lists)}<span class="hint">Every-day lists always show.</span></fieldset>${extraFields(o.items, 'Always bring', 'Always bring, and bring home')}<p class="error" role="alert"></p><button class="btn main big" type="submit">Save</button></form><div class="lines">${line('week', 'Days, time and extra things', 'place', o.id)}${line('trash', 'Remove this place', 'delouting', o.id)}</div>`, f => {
     const n = okName(f.get('name')); if (!n) throw 'Type a name.'; if (p.outings.some(x => x !== o && same(x.name) === same(n))) throw `You already have ${n}.`;
     Object.assign(o, { name: n, lists: f.getAll('l'), items: bothLines(f, o.items) }); save(); close(); draw(); toast('Saved.');
   }, 'Cancel');
+}
+
+// One form for a place: its days, its time to leave, and the extra things for each day.
+function placeSheet(id, from) {
+  const p = me(), o = outingOf(id), at = DAYS.map((_, i) => o && p.week[i].find(e => e.outing === o.id)), time = at.find(e => e?.leave)?.leave || '', wasHome = at.map(e => !e || !e.extras.length || e.extras.every(i => i.home));
+  open(o ? 'Edit ' + o.name : 'Add a place', `<form><div><label for="name">Place</label><input id="name" name="name" maxlength="60" autocomplete="off" placeholder="Like school, work or the library" value="${esc(o?.name || '')}" required></div><fieldset><legend>Which days?</legend>${chips('d', DAYS.map((d, i) => [String(i), d.slice(0, 3)]), at.flatMap((e, i) => e ? [String(i)] : []))}</fieldset><div><label for="leave">Time to leave <span class="soft">(optional)</span></label><input id="leave" name="leave" type="time" value="${time}"></div>
+  ${DAYS.map((d, i) => `<div class="dayx" data-day="${i}" ${at[i] ? '' : 'hidden'}><label for="x${i}">Extra things on ${d} <span class="hint">One on each line. Leave it empty if there aren't any.</span></label><textarea id="x${i}" name="x${i}" rows="2">${esc((at[i]?.extras || []).map(x => x.name).join('\n'))}</textarea><label class="check"><input type="checkbox" name="h${i}" ${wasHome[i] ? 'checked' : ''}><span>Remind me to bring these home</span></label></div>`).join('')}
+  <p class="error" role="alert"></p><button class="btn main big" type="submit">Save</button></form>`, f => {
+    const n = okName(f.get('name')), days = f.getAll('d').map(Number), leave = okTime(f.get('leave')); if (!n) throw 'Type a name for the place.'; if (p.outings.some(x => x !== o && same(x.name) === same(n))) throw `You already have ${n}.`; if (!days.length) throw 'Pick at least one day.';
+    let x = o; if (x) x.name = n; else p.outings.push(x = { id: newId(), name: n, lists: outLists(p), items: [] });
+    DAYS.forEach((_, i) => {
+      if (!days.includes(i)) { p.week[i] = p.week[i].filter(e => e.outing !== x.id); return; }
+      let e = at[i]; const old = e?.extras || [], home = !!f.get('h' + i), flip = home !== wasHome[i];
+      if (!e) p.week[i].push(e = { id: newId(), outing: x.id, leave, extras: [] }); else if (leave !== time) e.leave = leave;
+      e.extras = lines(f.get('x' + i), old, home).map(y => { const had = old.find(z => z.id === y.id); return had && !flip ? { ...y, home: had.home } : y; });
+    });
+    save(); draw(); if (from === 'wiz') wizard(3); else { close(); toast('Saved.'); }
+  }, from === 'wiz' ? null : 'Cancel');
+  if (from === 'wiz') { onClose = wizDone; $('.foot', sheet).insertAdjacentHTML('afterbegin', '<button class="btn" type="button" data-do="placeback">Go back</button>'); }
+}
+const placeDays = (p, o) => andList(DAYS.filter((_, i) => p.week[i].some(e => e.outing === o.id)).map(x => x.slice(0, 3)));
+const placeExtras = (p, o) => p.week.flatMap((l, i) => l.filter(e => e.outing === o.id && e.extras.length).map(e => `${DAYS[i].slice(0, 3)}: ${e.extras.map(x => x.name).join(', ')}`)).join('. ');
+const missing = p => PLACES.some(x => !placeIn(p, x)) || STARTERS.some(x => !readyIn(p, x));
+function exampleSheet() {
+  const p = me(), l = examplePlaces(p), k = exampleLists(p);
+  open('Examples', `<p>The app comes with example lists and places. Keep what helps and take off what doesn't.</p>${l.length ? `<p><b>Places:</b> ${esc(andList(l.map(x => x.name)))}</p>` : ''}${k.length ? `<p><b>Lists:</b> ${esc(andList(k.map(x => x.name)))}</p>` : ''}<p class="small soft">To take off just one, open Lists, tap it, then Remove.</p><div class="lines">${line('plus', 'Put back any that are missing', 'exadd')}${l.length ? line('trash', 'Clear the example places', 'explaces') : ''}${l.length || k.length ? line('trash', 'Clear all the examples', 'exall') : ''}</div>`, null, 'Close');
 }
 
 /* ---------- Phone reminders: repeating events in the person's own calendar ---------- */
@@ -370,18 +413,16 @@ function personSheet(id) {
 }
 const setupOf = p => structuredClone({ lists: p.lists, outings: p.outings, week: p.week, temps: p.temps });
 const setupText = p => JSON.stringify({ app: APP.id, kind: 'setup', version: VERSION, name: p.name, setup: setupOf(p) });
-const setupSheet = () => open('Send a setup', `<p>Copies <b>${esc(me().name)}</b>'s lists, outings and week to another phone. Checks, people and the Bring home list aren't included.</p><button class="btn main big" data-do="sendsetup">Send it</button><button class="btn" data-do="savesetup">Save it as a file</button><div><label for="setupfile">Open a setup someone sent you</label><input type="file" id="setupfile" accept=".txt,.json,text/plain,application/json"></div>`);
+const setupSheet = () => open('Send a setup', `<p>Copies <b>${esc(me().name)}</b>'s lists, outings and week to another phone. Checks and the Bring home list aren't included.</p><button class="btn main big" data-do="sendsetup">Send it</button><button class="btn" data-do="savesetup">Save it as a file</button><div><label for="setupfile">Open a setup someone sent you</label><input type="file" id="setupfile" accept=".txt,.json,text/plain,application/json"></div>`);
 async function sendSetup() {
   const f = new File([setupText(me())], 'needs-list-setup.txt', { type: 'text/plain' });
   if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Needs List setup' }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   DO.savesetup();
 }
-let onLoad = null; // the setup wizard waits for the file it asked for
 async function readSetup(file) {
   let s, name; try { if (file.size > 2e6) throw 0; const x = JSON.parse(await file.text()); if (x?.app !== APP.id || x.kind !== 'setup' || !Array.isArray(x.setup?.lists)) throw 0; s = okSetup(x.setup); name = okName(x.name, 20); } catch { return toast2('That isn\'t a Needs List setup file.'); }
-  if (onLoad) return onLoad(s);
   const p = me(), sum = `${plural(s.lists.length, 'list')} and ${plural(s.outings.length, 'outing')}`;
-  open('Use this setup?', `<form><p>It has ${sum}.</p><fieldset><legend>Who is it for?</legend><div class="choices wide"><label><input type="radio" name="to" value="me" checked>${esc(p.name)}, instead of what's there now</label><label><input type="radio" name="to" value="new">Someone new on this phone</label></div></fieldset><div><label for="name">Name, if it's someone new</label><input id="name" name="name" maxlength="20" autocomplete="off"></div><p class="error" role="alert"></p><button class="btn main big" type="submit">Use it</button></form>`, f => {
+  open('Use this setup?', `<form><p>It has ${sum}.</p>${many() ? '' : '<p>It takes the place of the lists and week you have now.</p>'}<fieldset ${many() ? '' : 'hidden'}><legend>Who is it for?</legend><div class="choices wide"><label><input type="radio" name="to" value="me" checked>${esc(p.name)}, instead of what's there now</label><label><input type="radio" name="to" value="new">Someone new on this phone</label></div></fieldset><div ${many() ? '' : 'hidden'}><label for="name">Name, if it's someone new</label><input id="name" name="name" maxlength="20" autocomplete="off"></div><p class="error" role="alert"></p><button class="btn main big" type="submit">Use it</button></form>`, f => {
     if (f.get('to') === 'new') { const n = okName(f.get('name'), 20); if (!n) throw 'Type their name.'; if (D.people.some(x => same(x.name) === same(n))) throw `${n} is already here.`; const x = okPerson({ ...s, id: newId(), name: n, hue: Object.keys(HUES).find(h => !D.people.some(q => q.hue === h)) }); D.people.push(x); D.me = x.id; }
     else Object.assign(p, s, { days: {} });
     viewing = ''; save(); tab = 'today'; close(); draw('h1'); toast('The setup is ready.');
@@ -397,15 +438,16 @@ const SET = {
   text: { icon: 'pen', name: 'Text', now: () => TEXTS[D.settings.text], html: () => textPick('set-') },
   sound: { icon: 'note', name: 'Sound and motion', now: () => D.settings.sound ? 'Sound on' : 'Sound off', html: () => check('sound', 'Sound', 'A click for each check and a ding when a list is done.') + check('calm', 'Less movement', 'No confetti or sliding.') },
   time: { icon: 'clock', name: 'Leaving', now: () => D.settings.warn ? 'Heads-up on' : 'Heads-up off', html: () => `${check('warn', 'Give me a heads-up', 'A soft ding 15 and 5 minutes before it\'s time to leave, while the app is open.')}<div><label for="lead2">Start the countdown bar</label>${picks('lead2', 'lead2', { 15: '15 minutes before', 30: '30 minutes before', 45: '45 minutes before', 60: '1 hour before', 90: '1 hour 30 minutes before' }, D.settings.lead)}</div>` },
-  weather: { icon: 'cloud', name: 'Weather', now: () => D.settings.weather ? skyText(today()) || 'On' : 'Off', html: () => { const t = me().temps, n = (k, l) => `<div><label for="t-${k}">${l}</label><input id="t-${k}" data-temp="${k}" type="number" inputmode="numeric" min="-40" max="120" value="${t[k]}"></div>`; return `${check('weather', 'Use the weather', 'Shows only the clothes the day calls for. It uses how the day feels between 7 AM and 9 PM.')}<p id="sky" role="status">${esc(skySay || skyText(today()))}</p><fieldset><legend>${esc(me().name)}'s temperatures, in °F</legend><div class="three">${n('warm', 'Shorts from')}${n('cool', 'Sweater under')}${n('cold', 'Gloves under')}</div></fieldset>${WXTEXT}`; } },
+  weather: { icon: 'cloud', name: 'Weather', now: () => D.settings.weather ? skyText(today()) || 'On' : 'Off', html: () => { const t = me().temps, n = (k, l) => `<div><label for="t-${k}">${l}</label><input id="t-${k}" data-temp="${k}" type="number" inputmode="numeric" min="-40" max="120" value="${t[k]}"></div>`; return `${check('weather', 'Use the weather', 'Shows only the clothes the day calls for. It uses how the day feels between 7 AM and 9 PM.')}<p id="sky" role="status">${esc(skySay || skyText(today()))}</p><fieldset><legend>${many() ? esc(me().name) + '\'s temperatures' : 'Temperatures'}, in °F</legend><div class="three">${n('warm', 'Shorts from')}${n('cool', 'Sweater under')}${n('cold', 'Gloves under')}</div></fieldset>${WXTEXT}`; } },
   day: { icon: 'moon', name: 'New day', now: () => clock(two(D.settings.reset) + ':00'), html: () => `<div><label for="reset">Clear the checks at</label>${picks('reset', 'reset', Object.fromEntries(Array.from({ length: 9 }, (_, i) => [i, clock(two(i) + ':00')])), D.settings.reset)}</div><p class="soft">Things to bring home stay until you check them off.</p>` },
-  people: { icon: 'people', name: 'People', now: () => plural(D.people.length, 'person', 'people'), html: () => '' },
+  people: { icon: 'people', get name() { return many() ? 'People' : 'Name and color'; }, now: () => many() ? plural(D.people.length, 'person', 'people') : esc(me().name), html: () => '' },
+  ex: { icon: 'list', name: 'Examples', now: () => '', html: () => '' },
   setup: { icon: 'share', name: 'Send a setup', now: () => '', html: () => '' },
   tour: { icon: 'play', name: 'Setup and walkthroughs', now: () => '', html: () => `<div class="lines">${line('gear', 'Setup wizard', 'wizard')}${Object.keys(TOURS).map(k => line('play', TOURS[k].name, 'tour', k)).join('')}</div>` },
-  back: { icon: 'phone', name: 'Backup and erase', now: () => '', html: () => `<p>Everyone's lists are only on this phone. Save a backup now and then, or to move to a new phone.</p><button class="btn" data-do="backup">Save a backup file</button><div><label for="restore">Restore from a backup file</label><input type="file" id="restore" accept=".json,application/json"></div><h3>Start over</h3><p>Removes every person, list and setting from this phone.</p><button class="btn danger" data-do="erase">Erase everything</button>` }
+  back: { icon: 'phone', name: 'Backup and erase', now: () => '', html: () => `<p>Your lists are only on this phone. Save a backup now and then, or to move to a new phone.</p><button class="btn" data-do="backup">Save a backup file</button><div><label for="restore">Restore from a backup file</label><input type="file" id="restore" accept=".json,application/json"></div><h3>Start over</h3><p>Removes every list and setting from this phone.</p><button class="btn danger" data-do="erase">Erase everything</button>` }
 };
-const setSheet = k => k === 'people' ? peopleSheet() : k === 'setup' ? setupSheet() : open(SET[k].name, SET[k].html(), null, 'Done');
-const moreSheet = () => open('More', `<div class="lines">${line('gear', 'Settings', 'tab', 'settings')}${line('people', 'People', 'people')}${line('share', 'Send a setup', 'setupsheet')}${line('play', 'Walkthrough', 'tour', 'all')}${line('news', 'What\'s new', 'news', '', 'Version ' + VERSION)}${line('share', 'Share this app', 'share')}${installed() ? '' : line('phone', 'Put it on your phone', 'setup')}${line('feedback', 'Feedback and rating', 'feedback')}${line('heart', 'Credits', 'credits')}</div>`);
+const setSheet = k => k === 'people' ? many() ? peopleSheet() : personSheet(D.me) : k === 'ex' ? exampleSheet() : k === 'setup' ? setupSheet() : open(SET[k].name, SET[k].html(), null, 'Done');
+const moreSheet = () => open('More', `<div class="lines">${line('gear', 'Settings', 'tab', 'settings')}${many() ? line('people', 'People', 'people') : ''}${line('share', 'Send a setup', 'setupsheet')}${line('play', 'Walkthrough', 'tour', 'all')}${line('news', 'What\'s new', 'news', '', 'Version ' + VERSION)}${line('share', 'Share this app', 'share')}${installed() ? '' : line('phone', 'Put it on your phone', 'setup')}${line('feedback', 'Feedback and rating', 'feedback')}${line('heart', 'Credits', 'credits')}</div>`);
 
 /* ---------- Sounds and confetti ---------- */
 let audio = null;
@@ -466,28 +508,31 @@ function aloud(b) {
 }
 
 /* ---------- Setup wizard ---------- */
-let wiz = 0, wizSetup = null;
+let wiz = 0;
 function wizard(n = 0) {
-  wiz = n; onLoad = null;
+  wiz = n;
   const s = D.settings, end = 5, p = me(), bar = `<p class="soft small">Step ${n + 1} of ${end + 1}${n ? ' <button class="link inline wback" type="button" data-do="wizback">Back</button>' : ''}</p><progress max="${end + 1}" value="${n + 1}" aria-hidden="true"></progress>`;
   const P = [
     ['Welcome to Needs List', '<p>It keeps track of what you need each day, so you don\'t have to hold it all in your head.</p><ul class="tips"><li>See only what today calls for.</li><li>Check things off. They clear by themselves overnight.</li><li>Do one last check right before you leave.</li></ul>', 'Set it up'],
-    ['Who is this for?', `<div><label for="name">Name</label><input id="name" name="name" maxlength="20" autocomplete="off" value="${esc(p && !D.seen.auto ? p.name : '')}" required></div>${huePick(p?.hue || 'blue')}<p class="small soft">You can add more people later, under More.</p>`, 'Next'],
-    ['Pick your lists', `<p>You can change what's on them later.</p><fieldset><legend class="sr">Ready-made lists</legend>${chips('k', READY.map(r => [r.key, r.name]), READY.filter(r => p?.lists.length ? p.lists.some(l => same(l.name) === same(r.name)) : r.start).map(r => r.key))}</fieldset><div><label for="setupfile">Or open a setup file someone sent you</label><input type="file" id="setupfile" accept=".txt,.json,text/plain,application/json"></div>`, 'Next'],
-    ['Where do you go?', `<p>Add one place now, or skip this and use Week later.</p><div><label for="place">Place</label><input id="place" name="place" maxlength="60" autocomplete="off" placeholder="Like school, work or Grandma's"></div><fieldset><legend>Which days?</legend>${chips('d', DAYS.map((d, i) => [String(i), d.slice(0, 3)]))}</fieldset><div><label for="leave">Time to leave <span class="soft">(optional)</span></label><input id="leave" name="leave" type="time"></div>`, 'Next'],
+    ['What\'s your name?', `<div><label for="name">Name</label><input id="name" name="name" maxlength="20" autocomplete="off" value="${esc(p && !D.seen.auto ? p.name : '')}" required></div>${huePick(p?.hue || 'blue')}`, 'Next'],
+    ['Pick your lists', `<p>The ones with color are on. Tap to change them. You can edit what's on each one later.</p><fieldset><legend class="sr">Ready-made lists</legend>${chips('k', READY.map(r => [r.key, r.name]), READY.filter(r => p && readyIn(p, r)).map(r => r.key))}</fieldset><button class="link" type="button" data-do="clearchips">Clear all of them</button>`, 'Next'],
+    ['Where do you go?', p ? `<p>${p.outings.length ? examplePlaces(p).length ? 'These come with the app as examples. Keep them, edit them, or take them off.' : 'Your places so far.' : 'No places yet. Add one now, or later in Lists.'}</p>${p.outings.length ? `<ul class="ledger rows">${p.outings.map(o => `<li><div class="who"><h3>${esc(o.name)}</h3><p>${[placeDays(p, o), esc(placeExtras(p, o))].filter(Boolean).join('<br>') || 'No days yet'}</p></div><button class="btn" type="button" data-do="place" data-from="wiz" data-id="${o.id}" aria-label="Edit ${esc(o.name)}">Edit</button><button class="dots" type="button" data-do="delplace" data-id="${o.id}" aria-label="Remove ${esc(o.name)}">${icon('trash')}</button></li>`).join('')}</ul>` : ''}<button class="btn" type="button" data-do="place" data-from="wiz">${p.outings.length ? 'Add another place' : 'Add a place'}</button><div class="pair">${p.outings.length ? '<button class="link" type="button" data-do="clearplaces">Clear all the places</button>' : ''}${missing(p) ? '<button class="link" type="button" data-do="putback">Put the examples back</button>' : ''}</div>` : '', 'Next'],
     ['Weather', `<p>The app can show a sweater, gloves or an umbrella only when the day calls for them.</p>${check('weather', 'Use the weather', '')}<p id="sky" role="status"></p>${WXTEXT}`, 'Next'],
     ['Make it comfortable', `${themePick('set-')}${textPick('set-')}`, 'Finish']][n];
   open(P[0], `${bar}<form>${P[1]}<p class="error" role="alert"></p><button class="btn main big" type="submit">${P[2]}</button></form>`, f => {
-    if (n === 1) { const name = okName(f.get('name'), 20); if (!name) throw 'Type a name.'; if (D.people.some(x => x !== p && same(x.name) === same(name))) throw `${name} is already here.`; if (p) { p.name = name; p.hue = f.get('hue'); } else { const x = newPerson(name, f.get('hue'), []); D.people.push(x); D.me = x.id; } D.seen.auto = false; }
-    if (n === 2) { const k = f.getAll('k'), names = new Set(READY.map(r => same(r.name))), keep = p.lists.filter(l => !names.has(same(l.name)) || k.some(x => same(READY.find(r => r.key === x).name) === same(l.name)));
-      p.lists = [...keep, ...k.filter(x => !keep.some(l => same(l.name) === same(READY.find(r => r.key === x).name))).map(readyList)]; const ids = new Set(p.lists.map(l => l.id)); p.outings.forEach(o => { o.lists = o.lists.filter(i => ids.has(i)); p.lists.forEach(l => { if (l.when !== 'daily' && !keep.includes(l)) o.lists.push(l.id); }); }); }
-    if (n === 3) { const name = okName(f.get('place')), d = f.getAll('d').map(Number); if (name && !d.length) throw 'Pick at least one day, or clear the place.'; if (!name && d.length) throw 'Type the place, or clear the days.';
-      if (name) { let o = p.outings.find(x => same(x.name) === same(name)); if (!o) p.outings.push(o = { id: newId(), name, lists: p.lists.filter(l => l.when !== 'daily').map(l => l.id), items: [] }); d.forEach(i => { const had = p.week[i].find(e => e.outing === o.id); if (had) had.leave = okTime(f.get('leave')); else p.week[i].push({ id: newId(), outing: o.id, leave: okTime(f.get('leave')), extras: [] }); }); } }
+    if (n === 1) { const name = okName(f.get('name'), 20); if (!name) throw 'Type a name.'; if (D.people.some(x => x !== p && same(x.name) === same(name))) throw `${name} is already here.`; if (p) { p.name = name; p.hue = f.get('hue'); } else { const x = newPerson(name, f.get('hue'), []); addExamples(x); D.people.push(x); D.me = x.id; } D.seen.auto = false; }
+    if (n === 2) { const k = f.getAll('k'); READY.forEach(r => { const l = readyIn(p, r), on = k.includes(r.key); if (l && !on) dropList(p, l.id); else if (!l && on) { const x = readyList(r.key); p.lists.push(x); if (x.when !== 'daily') p.outings.forEach(o => o.lists.push(x.id)); } }); }
+    if (n === 3) D.seen.places = true;
     save(); if (n < end) return wizard(n + 1);
     close();
   }, n ? 'Finish later' : 'Skip setup');
-  if (n === 2) onLoad = x => { Object.assign(me(), x, { days: {} }); save(); onLoad = null; wizard(4); toast('The setup is ready.'); };
-  onClose = () => { onLoad = null; if (!D.people.length) { D.people.push(newPerson('Me', 'blue', READY.filter(r => r.start).map(r => r.key))); D.me = D.people[0].id; D.seen.auto = true; } else if (!me().lists.length && !D.seen.wizard) me().lists = READY.filter(r => r.start).map(r => readyList(r.key)); D.seen.wizard = true; save(); tab = 'today'; draw('h1'); maybeTour(); };
+  onClose = wizDone;
+}
+// Closing setup early keeps what was done so far. Someone who never saw the places is asked about the examples on Today.
+function wizDone() {
+  if (!D.people.length) { const x = newPerson('Me', 'blue', []); addExamples(x); D.people.push(x); D.me = x.id; D.seen.auto = true; }
+  if (!D.seen.wizard && !D.seen.places) D.seen.askex = true;
+  D.seen.wizard = true; save(); tab = 'today'; draw('h1'); maybeTour();
 }
 
 /* ---------- Walkthroughs ---------- */
@@ -543,11 +588,11 @@ const HELP = {
   today: ['Today', ['Each card is a list. <b>Red</b> means not done and <b>green</b> means done. The words say it too.', 'Tap a card to check things off. Slide its switch to mark everything on it done. Tap the switch again to undo that.', '<b>One thing at a time</b> shows a single thing. Tap <b>Done</b>, <b>Later</b> or <b>Not needed today</b>.', 'The <b>three dots</b> beside a thing can set it aside for today or say it\'s running low.', 'Every-day lists move to the front with a bold outline on days you\'re going out.', 'All checks clear at 4 AM. You can change the time in Settings, under New day. Nothing counts what you missed.']],
   leaving: ['Leaving', ['Give an outing a time and a bar shrinks as it gets close. You get a soft ding 15 and 5 minutes before, while the app is open.', 'The <b>last check</b> is separate from the other lists, so you look again even if you checked something earlier.', 'Tap <b>Leave</b> and the app shows anything you missed. You can leave anyway.', 'Tapped Leave too soon? Tap the outing\'s name, then <b>Not gone yet</b>.']],
   ahead: ['Packing the night before', ['Tap <b>Tomorrow</b> to see what you can pack ahead. Those checks are kept for the morning.', 'Every-day lists and the last check aren\'t there, because they belong to the day itself.']],
-  week: ['Week', ['Tap a day to add, change or take off an outing.', 'Choose <b>Every</b> to change every week, or <b>Just</b> for one date, like a holiday.', '<b>Extra things</b> are for that day only, like a cup you need on Tuesdays.', 'Going to two places in one day? Add both. A list they share shows once.', '<b>Reminders</b> adds repeating events to your phone\'s calendar, because this app can\'t ring while it\'s closed.']],
-  lists: ['Lists', ['A list can show <b>with outings</b>, <b>every day</b>, or as a <b>last check</b>.', 'Change a list once and every outing that uses it gets the change.', 'Tap <b>Edit</b> beside a thing to choose the weather it\'s for, or to bring it home.', 'Outings are at the bottom. Tap one to choose its lists and what it always needs.', 'Search finds things on every list.']],
+  week: ['Week', ['Tap a day to add, change or take off an outing.', 'Choose <b>Every</b> to change every week, or <b>Just</b> for one date, like a holiday.', '<b>Extra things</b> are for that day only, like a cup you need on Tuesdays.', 'To set a place on several days at once, use <b>Places you go</b> in Lists.', 'Going to two places in one day? Add both. A list they share shows once.', '<b>Reminders</b> adds repeating events to your phone\'s calendar, because this app can\'t ring while it\'s closed.']],
+  lists: ['Lists', ['A list can show <b>with outings</b>, <b>every day</b>, or as a <b>last check</b>.', 'Change a list once and every outing that uses it gets the change.', 'Tap <b>Edit</b> beside a thing to choose the weather it\'s for, or to bring it home.', '<b>Places you go</b> is at the bottom. Tap one to choose its lists, days and extra things.', 'The app comes with <b>examples</b>. To clear them or put them back, open Settings, then Examples.', 'Search finds things on every list.']],
   home: ['Bring home', ['Mark a thing <b>Bring it home</b> on its list, or type it under Extra things to bring home.', 'If you took it, it shows here when you tap <b>Leave</b>. It stays until you tap <b>Got it</b>, even after the checks clear.', '<b>Running low</b> is a list of what to restock.']],
-  weather: ['Weather', ['Turn it on in Settings. It\'s off until you do.', 'It shows shorts, pants, a sweater, gloves or an umbrella only when the day calls for them. You can change the temperatures for each person.', 'It uses how the day will feel between 7 AM and 9 PM. Look outside before you go.', 'With no weather, everything shows, with a note about when it\'s needed.']],
-  people: ['More than one person', ['Tap the round letter on Today to switch people or add someone. Each person has their own lists, week and checks.', 'Everyone on this phone can see each other\'s lists. There are no passwords.', '<b>Send a setup</b>, under More, copies your lists and week to another phone. Checks aren\'t shared between phones.']],
+  weather: ['Weather', ['Turn it on in Settings. It\'s off until you do.', 'It shows shorts, pants, a sweater, gloves or an umbrella only when the day calls for them. You can change the temperatures.', 'It uses how the day will feel between 7 AM and 9 PM. Look outside before you go.', 'With no weather, everything shows, with a note about when it\'s needed.']],
+  people: ['Another phone', ['Each person puts the app on their own phone, with their own lists, week and checks.', '<b>Send a setup</b>, under More, copies your lists and week to another phone, so you don\'t have to type them again. Checks aren\'t shared.', 'Tap the round letter on Today to change your name or color.']],
   settings: ['Settings', ['Tap a setting to open it. The words beside it show how it\'s set now.', '<b>Colors</b> has six themes, light and dark, and high contrast. <b>Text</b> has four sizes and three kinds of lettering.', 'The <b>letter A with sound waves</b> reads a screen aloud in your phone\'s own voice. Tap it again to stop.', '<b>Backup and erase</b> saves everything to a file. Clearing your browser\'s data erases what isn\'t backed up.']],
   privacy: ['Privacy', ['Names, lists and checks stay on this phone. There are no accounts, ads or tracking.', 'If you turn on the weather, your general area, rounded to about 7 miles, is sent to Open-Meteo. The app doesn\'t keep it.', 'If you add a reminder, the outing\'s name and time go to the calendar you choose.', 'If you send feedback, it includes your stars, your comment and the app\'s version, but not your name or email.']],
   updates: ['Installing and updates', ['Open <b>More</b>, then <b>Put it on your phone</b>. It then works without a signal.', 'When there\'s an update, a message shows your version, the new one and the main change. It installs when you tap <b>Update now</b>, and your lists stay as they are.']]
@@ -641,11 +686,18 @@ const DO = {
   day: b => daySheet(b.dataset.id), dayone: b => daySheet(b.dataset.id, true), backday: () => daySheet(edited.d, edited.one), entry: b => entrySheet(b.dataset.id),
   unentry: b => { const l = editable(), i = l.findIndex(e => e.id === b.dataset.id); if (i >= 0) l.splice(i, 1); save(); draw(); daySheet(edited.d, edited.one); toast('Taken off.'); },
   usual: b => { delete me().days[b.dataset.id].swap; save(); draw(); daySheet(b.dataset.id, false); toast('Back to the usual.'); },
-  outing: b => outingSheet(b.dataset.id), delouting: b => { const p = me(), o = outingOf(b.dataset.id); ask(`Remove ${esc(o.name)}?`, 'It comes off every day in the week. Its lists stay.', 'Remove', () => { p.outings = p.outings.filter(x => x !== o); p.week = p.week.map(l => l.filter(e => e.outing !== o.id)); Object.values(p.days).forEach(d => { if (d.swap) d.swap = d.swap.filter(e => e.outing !== o.id); }); later('h1'); }, 'danger'); },
+  outing: b => outingSheet(b.dataset.id), delouting: b => { const p = me(), o = outingOf(b.dataset.id); ask(`Remove ${esc(o.name)}?`, 'It comes off every day in the week. Its lists stay.', 'Remove', () => { dropOuting(p, o.id); later('h1'); }, 'danger'); },
+  place: b => placeSheet(b.dataset.id, b.dataset.from), placeback: () => wizard(3), delplace: b => { const n = outingOf(b.dataset.id).name; dropOuting(me(), b.dataset.id); save(); draw(); wizard(3); say(n + ' removed'); },
+  clearplaces: () => { const p = me(); p.outings.map(o => o.id).forEach(i => dropOuting(p, i)); save(); draw(); wizard(3); say('All the places are cleared'); }, putback: () => { addExamples(me()); save(); draw(); wizard(3); say('The examples are back'); },
+  clearchips: () => { sheet.querySelectorAll('[name=k]').forEach(x => { x.checked = false; }); say('All the lists are cleared'); },
+  examples: exampleSheet, exkeep: () => { D.seen.askex = false; later('h1'); },
+  exadd: () => { addExamples(me()); D.seen.askex = false; close(); later('h1'); toast('The examples are in.'); },
+  explaces: () => { const p = me(), l = examplePlaces(p); ask('Clear the example places?', `${esc(andList(l.map(o => o.name)))} will come off your week. Your lists stay.`, 'Clear them', () => { l.forEach(o => dropOuting(p, o.id)); D.seen.askex = false; later('h1'); toast('The example places are gone.'); }, 'danger'); },
+  exall: () => { const p = me(), l = examplePlaces(p), k = exampleLists(p); ask('Clear all the examples?', `This takes off ${esc(andList([...l, ...k].map(x => x.name)))}, with anything you added to them.`, 'Clear them all', () => { l.forEach(o => dropOuting(p, o.id)); k.forEach(x => dropList(p, x.id)); D.seen.askex = false; later('h1'); toast('The examples are gone.'); }, 'danger'); },
   remind: remindSheet, icsfile: icsFile, newlist: newList, list: b => listSheet(b.dataset.id), listform: b => listForm(b.dataset.id), item: b => itemSheet(b.dataset.list, b.dataset.id),
   listup: b => { swapUp(me().lists, listOf(b.dataset.id)); save(); draw(); listSheet(b.dataset.id, 'Moved up.'); }, itemup: b => { const l = listOf(b.dataset.list); swapUp(l.items, l.items.find(i => i.id === b.dataset.id)); save(); draw(); listSheet(l.id, 'Moved up.'); },
   delitem: b => { const l = listOf(b.dataset.list), i = l.items.find(x => x.id === b.dataset.id); l.items = l.items.filter(x => x !== i); save(); draw(); listSheet(l.id, i.name + ' removed.'); },
-  dellist: b => { const p = me(), l = listOf(b.dataset.id); ask(`Remove ${esc(l.name)}?`, `The list and its ${plural(l.items.length, 'thing')} go away, for every outing.`, 'Remove', () => { p.lists = p.lists.filter(x => x !== l); p.outings.forEach(o => { o.lists = o.lists.filter(i => i !== l.id); }); later('h1'); }, 'danger'); },
+  dellist: b => { const p = me(), l = listOf(b.dataset.id); ask(`Remove ${esc(l.name)}?`, `The list and its ${plural(l.items.length, 'thing')} go away, for every outing.`, 'Remove', () => { dropList(p, l.id); later('h1'); }, 'danger'); },
   got: b => { const p = me(), k = b.dataset.kind, x = p[k].find(i => i.id === b.dataset.id); p[k] = p[k].filter(i => i !== x); later('h1'); ding(); toast(k === 'home' ? `${x.name} is back.` : `${x.name} is restocked.`); },
   people: peopleSheet, person: b => personSheet(b.dataset.id), switch: b => { D.me = b.dataset.id; viewing = ''; skips = new Set(); close(); later('h1'); say(me().name); },
   delperson: b => { const p = D.people.find(x => x.id === b.dataset.id); ask(`Remove ${esc(p.name)}?`, 'Their lists, week and checks go away. This can\'t be undone unless you saved a backup.', 'Remove', () => { D.people = D.people.filter(x => x !== p); if (D.me === p.id) D.me = D.people[0].id; later('h1'); }, 'danger'); },
@@ -656,7 +708,7 @@ const DO = {
   aloud, install,
   sound: () => { const s = D.settings; s.sound = !s.sound; save(); const y = scrollY; draw('#sound'); scrollTo(0, y); if (s.sound) ding(); toast(s.sound ? 'Sound is on.' : 'Sound is off.'); },
   wizard: () => wizard(0), wizback: () => wizard(wiz - 1), close, backup, checkupdate: () => checkUpdate(true), update: applyUpdate, later: () => { $('#update').innerHTML = ''; },
-  erase: () => ask('Erase everything?', 'Every person, list and setting on this phone will be gone. This can\'t be undone unless you saved a backup.', 'Erase everything', () => { SKY = null; store.set('sky', null); D = fresh(); save(); tab = 'today'; draw(); wizard(0); }, 'danger')
+  erase: () => ask('Erase everything?', 'Every list and setting on this phone will be gone. This can\'t be undone unless you saved a backup.', 'Erase everything', () => { SKY = null; store.set('sky', null); D = fresh(); save(); tab = 'today'; draw(); wizard(0); }, 'danger')
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-do]'); if (!b || b.disabled) return;
@@ -675,6 +727,7 @@ document.addEventListener('change', e => {
   const t = e.target, s = D.settings;
   if (/^set-/.test(t.name)) { s[t.name.slice(4)] = t.value; save(); applyLook(); if (sheet.open) draw(); }
   else if (t.name === 'scope') { daySheet(edited.d, t.value === 'one'); $('[name=scope]:checked')?.focus(); }
+  else if (t.name === 'd' && $('.dayx', sheet)) $(`.dayx[data-day="${t.value}"]`, sheet).hidden = !t.checked;
   else if (t.name === 'where') { $('#newplace').hidden = t.value !== '+'; if (t.value === '+') $('#place').focus(); }
   else if (t.name === 'lead' || t.name === 'lead2') { s.lead = +t.value; save(); draw(); if (t.name === 'lead') { remindSheet(); $('#lead').focus(); } }
   else if (t.name === 'reset') { s.reset = +t.value; save(); shownDay = today(); draw(); }
