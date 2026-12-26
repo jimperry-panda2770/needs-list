@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; connect-src 'self' https://api.open-meteo.com https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<title>Needs List</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="What do I need today? Check it off.">
+<meta property="og:type" content="website"><meta property="og:title" content="Needs List"><meta property="og:description" content="Daily lists for getting ready. See what today needs, check it off, and do one last check before you leave."><meta property="og:url" content="https://jimperry-panda2770.github.io/needs-list/"><meta property="og:image" content="https://jimperry-panda2770.github.io/needs-list/icon-512.png">
+<meta name="theme-color" content="#4a3126">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="update" role="status"></div>
+<div id="app"><p class="loading">Opening Needs List…</p></div>
+<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+<dialog id="tour" aria-labelledby="tour-title"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="say" class="sr" role="status" aria-live="assertive"></div>
+<noscript>Needs List needs JavaScript turned on.</noscript>
+<script src="version.js"></script>
+<script src="starter.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
