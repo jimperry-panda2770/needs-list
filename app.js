@@ -27,7 +27,7 @@ const line = (ico, text, act, id = '', now = '', more = '') => `<button class="l
 const same = s => String(s).trim().toLowerCase();
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 const say = t => { $('#say').textContent = ''; setTimeout(() => { $('#say').textContent = t; }, 60); };
-function toast(t) { const el = $('#toast'); el.textContent = t; clearTimeout(toast.t); toast.t = setTimeout(() => { el.textContent = ''; }, 5000); }
+function toast(t) { if (Working.on) { Working.done(t); return; } const el = $('#toast'); el.textContent = t; clearTimeout(toast.t); toast.t = setTimeout(() => { el.textContent = ''; }, 5000); }
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const minText = n => n < 60 ? plural(n, 'minute') : plural(Math.floor(n / 60), 'hour') + (n % 60 ? ' ' + n % 60 + ' min' : '');
 const clock = t => { const [h, m] = t.split(':').map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
@@ -134,6 +134,7 @@ const hintOf = (p, i, d) => i.wx && !skyFor(d) ? wxName(i.wx, p.temps) : '';
 const skyText = d => { const w = skyFor(d); return w ? `${w.lo === w.hi ? w.hi : w.lo + ' to ' + w.hi}°F${w.wet >= 40 ? w.snow ? ', snow' : ', rain' : ''}` : ''; };
 async function checkSky(asked) {
   if (!D.settings.weather || skyBusy || (!asked && SKY && Date.now() - SKY.at < 36e5)) return;
+  if (asked) Working.show('Checking the weather…');
   skyBusy = true; skySay = 'Checking the weather…'; showSky();
   try {
     if (!navigator.geolocation) throw { code: 9 };
@@ -145,7 +146,7 @@ async function checkSky(asked) {
     if (e.code === 1) { D.settings.weather = false; save(); }
     skySay = e.code === 1 ? 'Location is blocked, so the weather is off. You can allow it in your browser\'s site settings.' : 'Couldn\'t get the weather right now, so all the weather items are showing.';
   }
-  skyBusy = false; showSky();
+  skyBusy = false; showSky(); if (asked) skySay ? Working.fail(skySay) : Working.done('The weather check is on.');
 }
 // The part of each day people are usually out, 7 AM to 9 PM, leaving out hours that have passed.
 function skyDays(h) {
@@ -626,7 +627,7 @@ function feedbackSheet() {
     const box = store.get('outbox') || []; box.push({ app: APP.id, id: newId(), phone: phoneId(), version: APP.version, stars: stars === had ? 0 : stars, kind: comment ? d.get('kind') : 'Rating', comment, admin: false });
     if (!store.set('outbox', box.slice(-20))) throw 'This phone wouldn’t save it. Check that private browsing is off.';
     if (stars) store.set('stars', stars);
-    const go = $('.foot .main', sheet); go.disabled = true; go.textContent = 'Sending…'; const left = await sendBox(); close(); toast(left ? 'Saved. It will be sent later, by itself.' : 'Sent. Thank you!');
+    Working.show('Sending…'); const left = await sendBox(); close(); Working.done(left ? 'Saved. It will be sent later, by itself.' : 'Sent. Thank you!');
   }, 'Cancel');
   const f = $('form', sheet); f.addEventListener('input', e => { if (e.target.name === 'stars') $('output', f).textContent = WORDS5[e.target.value]; });
 }
@@ -721,7 +722,7 @@ document.addEventListener('submit', async e => {
   if (f.dataset.add) { const p = me(), n = okName(d.get('name')), k = f.dataset.add; if (!n) return; if (!p[k].some(i => same(i.name) === same(n))) p[k].push({ id: newId(), name: n, from: '', on: today() }); later('#add-' + k); say(n + ' added'); return; }
   if (!submit) return;
   const er = $('.error', f); if (er) er.textContent = '';
-  try { await submit(d, f); } catch (x) { if (typeof x !== 'string') throw x; er.textContent = x; }
+  try { await Working.run('Saving…', () => submit(d, f), 120); } catch (x) { if (typeof x !== 'string') throw x; er.textContent = x; }
 });
 document.addEventListener('change', e => {
   const t = e.target, s = D.settings;
@@ -773,10 +774,11 @@ async function checkUpdate(asked) {
   if (!reg) { if (asked) toast('Updates work once the app is on its own web address.'); return; }
   if (!asked && Date.now() - checkedAt < 60000) return;
   checkedAt = Date.now(); sendBox();
-  try { await reg.update(); if (asked) toast(reg.installing || reg.waiting ? 'An update is on its way. Watch for the message at the top.' : 'You have the newest version.'); offerUpdate(); }
-  catch { if (asked) toast('Can\'t check right now. Try again when you\'re online.'); }
+  if (asked) Working.show('Checking for updates…');
+  try { await reg.update(); if (asked) Working.done(reg.installing || reg.waiting ? 'An update is on its way. Watch for the message at the top.' : 'You have the newest version.'); offerUpdate(); }
+  catch { if (asked) Working.fail('Can\'t check right now. Try again when you\'re online.'); }
 }
-function applyUpdate(b) { updating = true; b.disabled = true; b.textContent = 'Updating…'; if (reg?.waiting) reg.waiting.postMessage('update'); else location.reload(); setTimeout(() => location.reload(), 6000); }
+function applyUpdate(b) { updating = true; b.disabled = true; Working.show('Updating…'); if (reg?.waiting) reg.waiting.postMessage('update'); else location.reload(); setTimeout(() => location.reload(), 6000); }
 
 /* ---------- Start ---------- */
 navigator.storage?.persist?.().catch(() => {});
