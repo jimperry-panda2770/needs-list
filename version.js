@@ -3,13 +3,21 @@
 self.APP = {
   id: 'needs-list',
   name: 'Needs List',
-  version: '1.3.0',
+  version: '1.4.0',
   url: 'https://jimperry-panda2770.github.io/needs-list/',
   // The address that receives feedback. It adds feedback and votes, and gives back only the ideas chosen for the voting list.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
   // The page that lists all the apps. The menu and About this app link to it.
   more: 'https://jimperry-panda2770.github.io/app-list/',
   notes: [
+    { version: '1.4.0', date: 'December 30, 2026', main: 'Your phone’s Back button works, and Feedback is on every screen.', items: [
+      'Your phone’s Back button closes what’s open, or goes back one screen. It asks first if you typed something. On Today, press it twice to leave.',
+      'The Feedback speech bubble is on every screen and pop-up, even during setup. It opens on top, so nothing you typed is lost, and you can send another.',
+      'Feedback can say which screen you were on, and include a picture of it. You see both first. Words and photos are covered in the picture.',
+      'Light and dark is now System, Light or Dark. System follows your phone, the same as Like my phone did.',
+      'During setup, closing a place takes you back to your places instead of ending setup.',
+      'The five rating stars always stay on one row, and button words fit on small phones with the largest text.'
+    ] },
     { version: '1.3.0', date: 'December 30, 2026', main: 'Vote on what comes next.', items: [
       'Vote on ideas, under More: give a thumbs up or a thumbs down to ideas for the app. You have only a few thumbs up, so pick the ones you want most.',
       'The same screen shows what’s planned and what’s already here. The list can change every Sunday.',

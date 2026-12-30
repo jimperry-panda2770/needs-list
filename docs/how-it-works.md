@@ -40,7 +40,7 @@ There are no upgrade steps. Each time the app opens, `tidy()` in `app.js` goes t
 | To | When | What is sent |
 | --- | --- | --- |
 | Open-Meteo | Only after someone turns the weather on | A location rounded to one decimal, about 7 miles |
-| The App Feedback script (Google) | When someone presses Send | Stars, kind, comment, the app's version, a random number for the device, and a random number for the message |
+| The App Feedback script (Google) | When someone presses Send | Stars, kind, comment, the app's version, a random number for the device, and a random number for the message. Unless unticked, the screen and the look, weather, motion and sound settings. Only when ticked, a picture of the screen with words and photos covered |
 | The App Feedback script (Google) | When someone opens or sends Vote on ideas | To open it, only the app's name. To vote, the thumbs, the same random number for the device, and a random number for the message |
 | Google Calendar or another calendar | When someone adds a reminder | The place's name and time |
 
@@ -57,6 +57,6 @@ Any change to a file people download needs a higher version. Otherwise it never 
 ## How it differs from the template
 
 - Its own saving code, in place of `data.js` and `model.js`.
-- No shared `kit.js` yet, only `working.js`, `working.css`, `saves.js`, `vote.js` and `vote.css`.
+- No shared `kit.js` yet, only `working.js`, `working.css`, `saves.js`, `vote.js`, `vote.css`, `back.js`, `back.css` and `snapshot.js`.
 - The security policy allows inline styles, because the app sets a few.
 - `icon-maskable-512.png` isn't in the offline copy. Only installing uses it, and that needs a signal.

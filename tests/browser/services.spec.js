@@ -1,6 +1,6 @@
 'use strict';
 // The two outside services: weather and feedback. Both are pretend here. These tests also prove what is sent, and what isn't.
-const { test, expect, saved, sheet, setting, answer } = require('./site.js'), { data } = require('../samples.js');
+const { test, expect, saved, sheet, feed, setting, answer } = require('./site.js'), { data } = require('../samples.js');
 const WEATHER = 'https://api.open-meteo.com/', INBOX = 'https://script.google.com/';
 const hours = (temp, wet = 0) => { const time = [], t = [], p = []; for (const d of ['2027-01-06', '2027-01-07', '2027-01-08']) for (let h = 0; h < 24; h++) { time.push(`${d}T${String(h).padStart(2, '0')}:00`); t.push(temp); p.push(wet); } return { hourly: { time, apparent_temperature: t, precipitation_probability: p, snowfall: t.map(() => 0) } }; };
 const at = { latitude: 10.04812, longitude: -30.14742 }; // open ocean
@@ -20,11 +20,11 @@ test('when the weather can’t be checked, everything shows', async ({ page, con
 
 test('blocking the location turns the weather off again', async ({ page, site }) => { await site.open(page); await setting(page, 'Weather'); await sheet(page).getByText('Use the weather').click(); await expect(page.locator('dialog.working')).toContainText('Location is blocked'); expect((await saved(page)).settings.weather).toBe(false); });
 
-const write = async (page, words) => { await page.getByRole('button', { name: 'Feedback', exact: true }).click(); await sheet(page).getByRole('radio', { name: 'Comment', exact: true }).check(); await sheet(page).getByRole('textbox').fill(words); await sheet(page).getByRole('button', { name: 'Send' }).click(); };
+const write = async (page, words) => { await page.getByRole('button', { name: 'Feedback', exact: true }).click(); await feed(page).getByRole('radio', { name: 'Comment', exact: true }).check(); await feed(page).getByRole('textbox').fill(words); await feed(page).getByRole('button', { name: 'Send' }).click(); };
 
 test('feedback sends what the form says, and no names or lists', async ({ page, site }) => {
-  const got = await answer(page, INBOX, () => ({ ok: true })); await site.open(page); await page.getByRole('button', { name: 'Feedback', exact: true }).click(); await sheet(page).getByRole('button', { name: 'Send' }).click(); await expect(sheet(page).getByRole('alert')).toHaveText('Tap a star or write a comment.'); await expect(sheet(page).locator('.seg span')).toHaveText(['Idea', 'Problem', 'Question', 'Comment']); await sheet(page).getByRole('radio', { name: '5 stars: Love it' }).check(); await sheet(page).getByRole('button', { name: 'Send' }).click(); await expect(page.locator('dialog.working')).toContainText('Sent. Thank you!');
-  expect(got).toHaveLength(1); const m = JSON.parse(got[0].body); expect(Object.keys(m).sort()).toEqual(['admin', 'app', 'comment', 'id', 'kind', 'phone', 'stars', 'version']); expect(m).toMatchObject({ app: 'needs-list', version: site.app.version, stars: 5, kind: 'Rating', comment: '', admin: false }); expect(got[0].body).not.toMatch(/Zo|Library|scarf/);
+  const got = await answer(page, INBOX, () => ({ ok: true })); await site.open(page); await page.getByRole('button', { name: 'Feedback', exact: true }).click(); await feed(page).getByRole('button', { name: 'Send' }).click(); await expect(feed(page).getByRole('alert')).toHaveText('Tap a star or write a comment.'); await expect(feed(page).locator('.seg span')).toHaveText(['Idea', 'Problem', 'Question', 'Comment']); await feed(page).getByRole('radio', { name: '5 stars: Love it' }).check(); await feed(page).getByRole('button', { name: 'Send' }).click(); await expect(page.locator('dialog.working')).toContainText('Sent. Thank you!');
+  expect(got).toHaveLength(1); const m = JSON.parse(got[0].body); expect(Object.keys(m).sort()).toEqual(['admin', 'app', 'comment', 'details', 'id', 'kind', 'phone', 'stars', 'version']); expect(m).toMatchObject({ app: 'needs-list', version: site.app.version, stars: 5, kind: 'Rating', comment: '', admin: false, details: 'Screen: Today. Theme: Ocean, Light. Text: Normal, Standard. Weather off. Less movement on. Sound off.' }); expect(got[0].body).not.toMatch(/Zo|Library|scarf/);
 });
 
 test('feedback waits without a signal, and is sent once later', async ({ page, site, errors }) => {
