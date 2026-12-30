@@ -38,6 +38,8 @@ The tests never reach the real weather or feedback services. Their dates and peo
 
 The **All of** switch on each Today card is 39 pixels tall. Our goal is 44. `layout.spec.js` names it as the only exception.
 
+On a 320-pixel screen with the largest text, **Check for updates** in What's new sticks out 4 pixels in DejaVu Sans, a wide font found on Linux computers. It fits in Roboto, the usual Android font, and in both letterings that come with the app. The size tests use those two, because **Standard** lettering uses whatever font the device has.
+
 ## Which browser
 
 The tests run in **Chromium**, the engine inside Chrome and Edge. It is the only engine our apps support. Each test runs twice: at a computer's size (`chromium`) and at a phone's size with touch (`phone`).

@@ -13,7 +13,8 @@ async function everywhere(page, check) {
   await more(page, 'Settings'); await check('Settings'); for (const name of SETTINGS) { await page.locator('main .ln', { hasText: name }).first().click(); await check(name); await page.keyboard.press('Escape'); } await page.getByRole('button', { name: 'Help', exact: true }).click(); await check('Help');
 }
 
-for (const [width, height, name] of SCREENS) for (const text of ['normal', 'xxl']) test(`nothing is cut off on a ${name}, with ${text === 'xxl' ? 'the largest' : 'standard'} text`, async ({ page, site }) => { await page.setViewportSize({ width, height }); await site.open(page, looks({ text })); await everywhere(page, async where => { expect(await tooWide(page), where).toEqual([]); }); });
+// The two letterings that come with the app, because they look the same on every computer. Standard uses whatever font the device has.
+for (const [width, height, name] of SCREENS) for (const text of ['normal', 'xxl']) for (const font of ['atkinson', 'lexend']) test(`nothing is cut off on a ${name}, with ${text === 'xxl' ? 'the largest' : 'standard'} text in ${font}`, async ({ page, site }) => { await page.setViewportSize({ width, height }); await site.open(page, looks({ text, font })); await everywhere(page, async where => { expect(await tooWide(page), where).toEqual([]); }); });
 
 for (const mode of ['light', 'dark']) for (const theme of ['board', 'ocean', 'garden', 'berry', 'stone', 'fantastic', 'high contrast']) test(`accessibility: ${theme}, ${mode}`, async ({ page, site }) => { test.setTimeout(120_000); await page.emulateMedia({ reducedMotion: 'reduce' }); await site.open(page, looks({ mode, look: theme === 'high contrast' ? 'board' : theme, contrast: theme === 'high contrast' })); await everywhere(page, async where => { expect(await axe(page), where).toEqual([]); }); });
 

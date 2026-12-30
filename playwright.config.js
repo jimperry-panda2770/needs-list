@@ -3,6 +3,9 @@
 // Run with: npm run test:browser
 const { defineConfig, devices } = require('@playwright/test');
 
+const timezoneId = 'America/New_York';
+process.env.TZ = timezoneId; // the tests and the browser have to agree on the time, also on GitHub's computers
+
 module.exports = defineConfig({
   testDir: 'tests/browser',
   testMatch: '*.spec.js',
@@ -11,7 +14,7 @@ module.exports = defineConfig({
   retries: 0, // a test that only passes sometimes is a problem to fix, not to hide
   timeout: 45_000,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }], ['github']] : [['list']],
-  use: { trace: 'retain-on-failure', locale: 'en-US', timezoneId: 'America/New_York' },
+  use: { trace: 'retain-on-failure', locale: 'en-US', timezoneId },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'phone', use: { ...devices['Pixel 7'] } } // a phone's size, with touch

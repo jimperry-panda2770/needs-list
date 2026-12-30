@@ -3,7 +3,7 @@
    The copy can be changed while the app is open, which is how a published update looks to a phone. */
 const base = require('@playwright/test'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const { serve } = require('../../scripts/serve.js'), { readApp } = require('../../scripts/project.js');
-const ROOT = path.join(__dirname, '..', '..'), APP = readApp(ROOT), FOLDER = 'example-app';
+const ROOT = path.join(__dirname, '..', '..'), APP = readApp(ROOT), FOLDER = 'needs-list';
 const { NOON, data } = require('../samples.js');
 const SKIP = /^(node_modules|\.git|test-results|playwright-report|docs)([\\/]|$)/;
 
