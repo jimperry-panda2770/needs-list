@@ -7,6 +7,15 @@ Use these headings when they apply: Added, Changed, Fixed, Removed, Security, **
 
 Versions up to 1.3.0 were copied from `version.js` when this file was started.
 
+## [1.5.0] - 2026-12-30
+
+### Added
+- **Move to another day**, for one outing on one date, with Undo. It asks before adding a place to a day that already has it.
+- Tests for moving, undoing, moving back, and harmful words on the new screens.
+
+### Saved data
+- No new parts. A move writes the same one-date `swap` as **Just this date**, on both dates. A date that ends up the same as the usual week loses its `swap`.
+
 ## [1.4.0] - 2026-12-30
 
 ### Added

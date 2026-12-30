@@ -15,6 +15,7 @@ const poison = bad => {
 async function everyScreen(page) {
   for (const name of ['Today', 'Week', 'Lists', 'Bring home']) { await tab(page, name); await harmless(page, name); const rows = page.locator('main .dayrow, main .face2, main .tripname, main .dots'); for (let i = 0, n = Math.min(await rows.count(), 12); i < n; i++) { await rows.nth(i).click(); await harmless(page, `${name}, row ${i + 1}`); await page.keyboard.press('Escape'); await expect(sheet(page)).toBeHidden(); } }
   await tab(page, 'Today'); await page.getByRole('button', { name: 'One thing at a time' }).click(); await harmless(page, 'one thing at a time'); await page.keyboard.press('Escape'); await page.locator('[data-do=leave]').first().click(); await harmless(page, 'leaving'); await page.keyboard.press('Escape');
+  await tab(page, 'Week'); await page.locator('main .dayrow').first().click(); await sheet(page).locator('[data-do=move]').first().click(); await harmless(page, 'moving'); await sheet(page).locator('[data-do=moveto]').first().click(); await harmless(page, 'moved'); await sheet(page).getByRole('button', { name: 'Undo' }).click();
   await tab(page, 'Week'); await page.getByRole('button', { name: 'Reminders' }).click(); await harmless(page, 'reminders'); await page.keyboard.press('Escape'); await more(page, 'Send a setup'); await harmless(page, 'send a setup'); await page.keyboard.press('Escape'); await setting(page, /Name and color|People/); await harmless(page, 'people'); await page.keyboard.press('Escape');
 }
 

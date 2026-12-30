@@ -3,13 +3,17 @@
 self.APP = {
   id: 'needs-list',
   name: 'Needs List',
-  version: '1.4.0',
+  version: '1.5.0',
   url: 'https://jimperry-panda2770.github.io/needs-list/',
   // The address that receives feedback. It adds feedback and votes, and gives back only the ideas chosen for the voting list.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
   // The page that lists all the apps. The menu and About this app link to it.
   more: 'https://jimperry-panda2770.github.io/app-list/',
   notes: [
+    { version: '1.5.0', date: 'December 30, 2026', main: 'Move an outing to another day, just this once.', items: [
+      'Open Week, tap a day, then Move to another day. The time and extra things go with it.',
+      'Your usual week stays the same, and you can undo the move right away.'
+    ] },
     { version: '1.4.0', date: 'December 30, 2026', main: 'Your phone’s Back button works, and Feedback is on every screen.', items: [
       'Your phone’s Back button closes what’s open, or goes back one screen. It asks first if you typed something. On Today, press it twice to leave.',
       'The Feedback speech bubble is on every screen and pop-up, even during setup. It opens on top, so nothing you typed is lost, and you can send another.',
