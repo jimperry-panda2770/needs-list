@@ -619,7 +619,7 @@ const WORDS5 = ['', 'Not good', 'Could be better', 'It’s okay', 'Good', 'Love 
 function feedbackSheet() {
   const had = store.get('stars') || 0, waiting = (store.get('outbox') || []).length;
   open('Feedback', `<form><fieldset class="stars"><legend>How do you like it?</legend>${[1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="stars" value="${n}" ${n === had ? 'checked' : ''}><span class="sr">${n} ${n === 1 ? 'star' : 'stars'}: ${WORDS5[n]}</span>${icon('star')}</label>`).join('')}<output>${had ? WORDS5[had] : 'Tap a star'}</output></fieldset>
-    <fieldset><legend>What would you like to tell us?</legend>${seg('kind', { Idea: 'Idea', Problem: 'Problem', Question: 'Question' }, 'Idea')}</fieldset>
+    <fieldset><legend>What would you like to tell us?</legend>${seg('kind', { Idea: 'Idea', Problem: 'Problem', Question: 'Question', Comment: 'Comment' }, 'Idea')}</fieldset>
     <label>Comment <span class="soft">(optional)</span><textarea name="comment" rows="4" maxlength="1000"></textarea></label>
     <p class="error" role="alert"></p><p class="soft small">Sends your stars, comment, the app’s version and a random number for this phone. No name or email.${waiting ? ` ${waiting} waiting to be sent.` : ''}</p><button class="btn main big" type="submit">Send</button></form>`, async (d, f) => {
     const stars = +d.get('stars') || 0, comment = d.get('comment').trim();

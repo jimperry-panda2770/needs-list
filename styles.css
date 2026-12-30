@@ -258,3 +258,5 @@ main.today > .btn.big { position: sticky; bottom: calc(var(--nav) + .6rem); z-in
 @media (forced-colors: active) { .sw { forced-color-adjust: none; } }
 .dayname h1 { overflow-wrap: normal; } @media (max-width: 385px) { .dayname h1 { font-size: 1.15rem; } main.today .hd { gap: 0; } main.today .hd .chip { padding: 0 .65rem; font-size: .95rem; } nav.tabs button { font-size: 12px; } }
 .hd.sub { margin-top: 1.1rem; } .hd.sub h2 { margin: 0; flex: 1; } .dayx { padding: .8rem; border-radius: 12px; background: var(--band); } .dayx[hidden] { display: none; } #sheet .pair:empty { display: none; }
+/* The four kinds of feedback sit two by two, so the words fit at every text size */
+:root .seg:has([name=kind]) { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } :root .seg:has([name=kind]) label { border: 0; } :root .seg:has([name=kind]) label:nth-child(even) { border-left: 1px solid var(--edge); } :root .seg:has([name=kind]) label:nth-child(n+3) { border-top: 1px solid var(--edge); }
