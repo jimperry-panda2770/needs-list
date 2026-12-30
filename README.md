@@ -18,7 +18,13 @@ Keep setup and backup files out of this repository. They hold people's names and
 
 ## Updating it
 
-Raise `version` and add a note at the top of the list in `version.js`. Phones then show the old and new version with the main change, and people choose when to install it.
+Raise `version` and add a note at the top of the list in `version.js`. Phones then show the old and new version with the main change, and people choose when to install it. Add the same version to `CHANGELOG.md`.
+
+Every change goes on its own branch and through a pull request. Merging into `main` publishes the app.
+
+## Checking it
+
+With [Node.js](https://nodejs.org) 22 or newer: `npm ci`, then `npm run checks` for the quick checks, or `npm test` for everything. `npm start` opens it on your computer. See [Testing](docs/testing.md), [How it works](docs/how-it-works.md) and, for Claude, [CLAUDE.md](CLAUDE.md).
 
 ## Files
 
@@ -28,6 +34,7 @@ Raise `version` and add a note at the top of the list in `version.js`. Phones th
 - `saves.js`: warns when what was saved is damaged, and keeps a copy. The same in every app that has it
 - `sw.js`: opens the app without a signal and handles updates
 - `manifest.webmanifest`, the `icon-` files, `qr.svg`: installing and sharing
+- `scripts/`, `tests/`, `docs/`, `.github/`, `.claude/`: checks and guides for the people working on it. The app never downloads them
 
 ## Credits
 
