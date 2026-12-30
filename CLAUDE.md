@@ -49,7 +49,9 @@ Commit titles start with the version when it changes: `v1.2.0: Add weekly totals
 ## What the app needs to keep
 - Help with the version at the top and a search box, a walkthrough, and **Show me around** in Help.
 - "Update ready: X to Y" with Update now, What's new and Later. While the app is open, nothing installs without a yes. It may finish after the app is closed, and then says "Updated to version X".
-- Feedback: 1 to 5 stars, then Idea, Problem, Question or Comment.
+- Feedback: 1 to 5 stars on one row, then Idea, Problem, Question or Comment. The speech bubble is on every screen and pop-up.
+- The picture for feedback covers everything unless it's marked `data-safe`. Mark only the app's own fixed words, never anything a person typed. A pop-up named after something typed calls `personal()`. Add new screens to `tests/browser/standards.spec.js`.
+- The phone's Back button closes what's open, asks before something typed is lost, goes back one screen, and needs a second press to leave.
 - **About this app** credits Jim Perry, then Claude, then outside sources. It never says where information is stored.
 - Themes that always include Fantastic, light and dark, high contrast, four text sizes and read aloud. The read aloud icon is the letter A with sound waves, never a speaker.
 - A privacy note, and backups wherever information is only on the device.
@@ -59,9 +61,9 @@ Commit titles start with the version when it changes: `v1.2.0: Add weekly totals
 - A share button with a QR code, and **More of our apps**.
 
 ## The shared kit
-**This app doesn't use `kit.js` yet.** Moving it is separate work with its own approval. Until then its help, feedback, colors and read aloud are in `app.js` and `styles.css`. Don't copy kit parts in one at a time.
+**This app doesn't use `kit.js` yet.** Moving it is separate work with its own approval. Until then its help, feedback, colors and read aloud are in `app.js` and `styles.css`. Jim approved three single files from it on December 30, 2026: `back.js` with `back.css`, and `snapshot.js`. Don't copy in any other kit part by itself.
 
-`working.js`, `working.css`, `saves.js`, `vote.js` and `vote.css` are shared with our other apps. Don't edit them in this app only.
+`working.js`, `working.css`, `saves.js`, `vote.js`, `vote.css`, `back.js`, `back.css` and `snapshot.js` are shared with our other apps. Don't edit them in this app only.
 
 ## Pull requests
 Fill in every part of `.github/PULL_REQUEST_TEMPLATE.md`: purpose, changes, files, tests really run, saved information, security, limits, publishing and what to try by hand.
@@ -73,7 +75,7 @@ Fill in every part of `.github/PULL_REQUEST_TEMPLATE.md`: purpose, changes, file
 | `starter.js` | The ready-made lists and example places |
 | `version.js`, `CHANGELOG.md` | Version and notes |
 | `sw.js` | Offline use and updates. Change it only with great care |
-| `working.js`, `working.css`, `saves.js`, `vote.js`, `vote.css` | Shared with our other apps |
+| `working.js`, `working.css`, `saves.js`, `vote.js`, `vote.css`, `back.js`, `back.css`, `snapshot.js` | Shared with our other apps |
 | `scripts/app-facts.js` | What is different here from the template, and why |
 | `scripts/`, `tests/` | Checks. Never downloaded by people |
 

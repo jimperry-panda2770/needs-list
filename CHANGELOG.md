@@ -7,6 +7,28 @@ Use these headings when they apply: Added, Changed, Fixed, Removed, Security, **
 
 Versions up to 1.3.0 were copied from `version.js` when this file was started.
 
+## [1.4.0] - 2026-12-30
+
+### Added
+- `back.js` and `back.css` from the shared kit. Today is the first screen, and `trail` in `app.js` keeps the screens passed on the way.
+- `snapshot.js` from the shared kit, for a picture of the screen with feedback. Everything in it is covered, except parts marked `data-safe`.
+- Feedback sends `details`: the screen, colors, text, weather, motion and sound settings. People see it and can untick it.
+- Tests for Back, Feedback, and the picture with made-up private details.
+
+### Changed
+- Feedback has its own window, `#kfeed`, on top of any other, with **Send another**.
+- "Like my phone" is now "System". The saved value is still `phone`.
+- The rating stars never wrap.
+- The weather temperatures are saved while they're typed, not only after leaving the box.
+- `scripts/check-kit.js` also checks `back`, `vote` and `snapshot` files in an app without `kit.js`.
+
+### Fixed
+- Closing a place during setup went out of setup. It goes back to the places now.
+- On small phones with the largest text, the words in the bottom buttons ran over the edge.
+
+### Saved data
+- No change.
+
 ## [1.3.0] - 2026-12-30
 
 ### Added

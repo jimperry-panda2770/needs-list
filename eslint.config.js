@@ -2,7 +2,7 @@
 // Finds mistakes in the code. Run with: npm run lint. The rules are listed here, so no extra packages are needed.
 const names = list => Object.fromEntries(list.split(/\s+/).map(name => [name, 'readonly']));
 
-const browser = names('self window document navigator location localStorage indexedDB caches crypto fetch console matchMedia getComputedStyle addEventListener setTimeout clearTimeout setInterval clearInterval requestAnimationFrame structuredClone URL Blob FormData Event MessageChannel AbortSignal Request Response SpeechSynthesisUtterance Image Audio Storage DOMException MutationObserver NodeFilter AudioContext CSS URLSearchParams history scrollTo scrollY innerWidth innerHeight dispatchEvent File FileReader TextEncoder TextDecoder');
+const browser = names('self window document navigator location localStorage indexedDB caches crypto fetch console matchMedia getComputedStyle addEventListener setTimeout clearTimeout setInterval clearInterval requestAnimationFrame structuredClone URL Blob FormData Event MessageChannel AbortSignal Request Response SpeechSynthesisUtterance Image Audio Storage DOMException MutationObserver NodeFilter HTMLDialogElement CanvasRenderingContext2D Path2D AudioContext CSS URLSearchParams history scrollTo scrollY innerWidth innerHeight dispatchEvent File FileReader TextEncoder TextDecoder');
 const node = names('require module process __dirname console setTimeout clearTimeout setInterval clearInterval Buffer URL structuredClone fetch AbortSignal');
 
 const rules = {
@@ -26,11 +26,9 @@ module.exports = [
   { files: ['*.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'script', globals: { ...browser, ...names('APP') } }, rules: { ...rules, 'no-console': 'error' } },
   // The shared files are written as "const Working = …", so the app can use the name.
   { files: ['*.js'], ignores: ['working.js'], languageOptions: { globals: names('Working') } },
-  { files: ['working.js', 'saves.js', 'vote.js'], rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^(Working|Saves|Vote)$' }] } },
+  { files: ['working.js', 'saves.js', 'vote.js', 'back.js', 'snapshot.js'], rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^(Working|Saves|Vote|Back|Snapshot)$' }] } },
   { files: ['version.js', 'starter.js', 'sw.js'], rules: { strict: 'off' } },
-  // app.js was written before these checks. It has four leftover names and two "let" that could be "const". They do no harm,
-  // and tidying them would send everyone an update for nothing. Remove these exceptions the next time app.js changes.
-  { files: ['app.js'], languageOptions: { globals: names('Saves Vote') }, rules: { strict: ['error', 'function'], 'prefer-const': 'off', 'no-unused-vars': ['error', { varsIgnorePattern: '^(startKeys|name|s)$', argsIgnorePattern: '^f$', caughtErrors: 'all' }] } },
+  { files: ['app.js'], languageOptions: { globals: names('Saves Vote Back Snapshot') }, rules: { strict: ['error', 'function'] } },
   { files: ['sw.js'], languageOptions: { globals: names('importScripts') } },
   { files: ['eslint.config.js', 'playwright.config.js', 'scripts/**/*.js', 'tests/**/*.js'], languageOptions: { ecmaVersion: 2024, sourceType: 'commonjs', globals: node }, rules },
   { files: ['eslint.config.js', 'playwright.config.js', 'scripts/**/*.js'], rules: { 'no-console': 'off' } },

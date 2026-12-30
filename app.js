@@ -22,8 +22,8 @@ const ICONS = { apps: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', info
 const LIST_ICONS = { list: 'List', drop: 'Washing', shirt: 'Clothes', bag: 'Bag', cloud: 'Weather', phone: 'Phone', door: 'Door', food: 'Food', book: 'Books', heart: 'Care', moon: 'Night', swim: 'Swim', paw: 'Pet', star: 'Star' };
 const guessIcon = n => { const s = same(n), w = [['shirt', /cloth|dress|wear|laundry/], ['drop', /hygien|bath|wash|shower|teeth/], ['cloud', /weather/], ['phone', /phone|device|charg|tech/], ['door', /leav|last|door|before/], ['swim', /swim|pool|beach/], ['food', /lunch|food|snack|meal|kitchen/], ['book', /school|class|book|homework/], ['moon', /night|bed|sleep/], ['paw', /pet|dog|cat/], ['bag', /bag|pack|gym/], ['heart', /care|health|calm/]].find(x => x[1].test(s)); return w ? w[0] : 'list'; };
 // The read aloud icon is from Fluent System Icons, copyright (c) Microsoft Corporation, used under the MIT License: https://github.com/microsoft/fluentui-system-icons
-const icon = n => `<svg class="ico${n === 'more' || n === 'dots' ? ' fat' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path${n === 'aloud' ? ' fill="currentColor" stroke="none"' : ''} d="${ICONS[n]}"/></svg>`;
-const line = (ico, text, act, id = '', now = '', more = '') => `<button class="ln" type="button" data-do="${act}" ${id ? `data-id="${esc(id)}"` : ''} ${more}>${icon(ico)}<span>${text}</span>${now ? `<small>${now}</small>` : ''}</button>`;
+const icon = n => `<svg class="ico${n === 'more' || n === 'dots' ? ' fat' : ''}" viewBox="0 0 24 24" aria-hidden="true" data-safe><path${n === 'aloud' ? ' fill="currentColor" stroke="none"' : ''} d="${ICONS[n]}"/></svg>`;
+const line = (ico, text, act, id = '', now = '', more = '') => `<button class="ln" type="button" data-do="${act}" ${id ? `data-id="${esc(id)}"` : ''} ${more}>${icon(ico)}<span data-safe>${text}</span>${now ? `<small>${now}</small>` : ''}</button>`;
 const same = s => String(s).trim().toLowerCase();
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 const say = t => { $('#say').textContent = ''; setTimeout(() => { $('#say').textContent = t; }, 60); };
@@ -90,7 +90,7 @@ function clearOld() { const t = today(); let any = false; for (const p of D.peop
 const sample = o => ({ id: newId(), name: o[0], wx: o[1] || '', home: o[2] === true });
 const readyList = k => { const r = READY.find(x => x.key === k); return { id: newId(), name: r.name, icon: r.icon, when: r.when, items: r.items.map(i => sample(Array.isArray(i) ? i : [i])) }; };
 const newPerson = (name, hue, keys) => okPerson({ id: newId(), name, hue, lists: keys.map(readyList), outings: [], week: [] });
-const STARTERS = READY.filter(r => r.start), startKeys = STARTERS.map(r => r.key);
+const STARTERS = READY.filter(r => r.start);
 const readyIn = (p, r) => p.lists.find(l => same(l.name) === same(r.name) || r.was && same(l.name) === same(r.was));
 const placeIn = (p, x) => p.outings.find(o => same(o.name) === same(x.name));
 const outLists = p => p.lists.filter(l => l.when !== 'daily').map(l => l.id);
@@ -160,25 +160,35 @@ function showSky() { if (!sheet.open && !tour.open) draw(); else if (tab === 'to
 const TABS = [['today', 'Today'], ['week', 'Week'], ['lists', 'Lists', 'list'], ['home', 'Bring home'], ['more', 'More']];
 let tab = 'today', viewing = '', seek = ''; // viewing is tomorrow's date while packing ahead
 const view = () => viewing > today() ? viewing : today();
-const title = (t, more = '') => `<div class="hd"><h1 tabindex="-1">${t}</h1>${speakBtn()}${more}</div>`;
+const title = (t, more = '') => `<div class="hd"><h1 tabindex="-1" data-safe>${t}</h1>${speakBtn()}${more}</div>`;
 const topBtn = (act, name, ico, more = '') => `<button ${more} data-do="${act}" aria-label="${name}">${ico}</button>`;
 const face = p => `<i class="face" style="background:${HUES[p.hue][1]}" aria-hidden="true">${esc([...p.name][0]?.toUpperCase() || '?')}</i>`;
 function draw(focus) {
+  if (tab === 'today') trail.length = 0; Back.need(depth());
   applyLook(); document.documentElement.dataset.tab = tab;
   const here = tab === 'settings' ? 'more' : tab, p = me();
-  app.innerHTML = `<header class="top"><b>Needs List</b><span class="tools">${topBtn('sound', 'Sound', `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.note}${D.settings.sound ? '' : 'M3 3l18 18'}"/></svg>`, `id="sound" aria-pressed="${D.settings.sound}"`)}${topBtn('feedback', 'Feedback', icon('feedback'))}${topBtn('help', 'Help', icon('help'))}</span></header>
+  app.innerHTML = `<header class="top" data-safe><b>Needs List</b><span class="tools">${topBtn('sound', 'Sound', `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.note}${D.settings.sound ? '' : 'M3 3l18 18'}"/></svg>`, `id="sound" aria-pressed="${D.settings.sound}"`)}${topBtn('feedback', 'Feedback', icon('feedback'))}${topBtn('help', 'Help', icon('help'))}</span></header>
   ${canSave ? '' : '<p class="banner">This browser isn\'t letting the app save. Your lists will be gone when you close it.</p>'}
   <main class="${tab}">${p ? SCREENS[tab](p) : ''}</main>
-  <nav class="tabs" aria-label="Main menu">${TABS.map(([k, t, ico]) => { const n = k === 'home' && p ? p.home.length : 0; return `<button data-do="${k === 'more' ? 'moresheet' : 'tab'}" data-id="${k}" class="${n ? 'has' : ''}" ${k === here ? 'aria-current="page"' : ''} ${k === 'more' ? 'aria-haspopup="dialog"' : ''}><span class="pill">${icon(ico || k)}${n ? '<i></i>' : ''}</span><span>${t}${n ? `<span class="sr">, ${plural(n, 'thing')}</span>` : ''}</span></button>`; }).join('')}</nav>`;
+  <nav class="tabs" data-safe aria-label="Main menu">${TABS.map(([k, t, ico]) => { const n = k === 'home' && p ? p.home.length : 0; return `<button data-do="${k === 'more' ? 'moresheet' : 'tab'}" data-id="${k}" class="${n ? 'has' : ''}" ${k === here ? 'aria-current="page"' : ''} ${k === 'more' ? 'aria-haspopup="dialog"' : ''}><span class="pill">${icon(ico || k)}${n ? '<i></i>' : ''}</span><span>${t}${n ? `<span class="sr">, ${plural(n, 'thing')}</span>` : ''}</span></button>`; }).join('')}</nav>`;
   if (focus) (app.querySelector(focus) || app.querySelector('h1'))?.focus({ preventScroll: true });
 }
-const go = t => { hush(); tab = t; seek = ''; viewing = ''; lastTap = 'h1'; close(); draw('h1'); scrollTo(0, 0); };
+// The phone's Back button. Today is the first screen. trail holds the screens passed on the way to this one.
+const trail = [], ahead = () => viewing > today();
+const depth = () => tab === 'today' ? (ahead() ? 2 : 1) : 2 + trail.length;
+function stepBack() {
+  if (tab === 'today' && !ahead()) return false;
+  hush(); if (tab !== 'today') { tab = trail.pop() || 'today'; seek = ''; } viewing = '';
+  lastTap = 'h1'; draw('h1'); scrollTo(0, 0); return true;
+}
+const goBack = () => { if (Back.dirty(app)) { Back.ask(stepBack); return true; } return stepBack(); };
+const go = t => { hush(); if (t !== tab) { const i = trail.indexOf(t); if (i >= 0) trail.length = i; else if (tab !== 'today') trail.push(tab); } tab = t; seek = ''; viewing = ''; lastTap = 'h1'; close(); draw('h1'); scrollTo(0, 0); };
 const seg = (name, list, now) => `<div class="seg">${Object.entries(list).map(([v, t]) => `<label><input type="radio" name="${name}" value="${esc(v)}" ${v === String(now) ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
 const radios = (name, list, now) => `<div class="choices">${Object.entries(list).map(([v, t]) => `<label><input type="radio" name="${name}" value="${v}" ${v === now ? 'checked' : ''}>${t}</label>`).join('')}</div>`;
 const chips = (name, list, on = []) => `<div class="chips">${list.map(([v, t]) => `<label><input type="checkbox" name="${name}" value="${esc(v)}" ${on.includes(v) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>`;
 const picks = (id, name, list, now) => `<select id="${id}" name="${name}">${Object.entries(list).map(([v, t]) => `<option value="${esc(v)}" ${v === String(now) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
 const swatch = k => { const c = LOOKS[k][1], n = c.length > 2 ? c : [...c, ...c, ...c, ...c]; return `<i class="swatch" style="background:conic-gradient(${n.map((x, i) => `${x} ${i * 360 / n.length}deg ${(i + 1) * 360 / n.length}deg`).join(',')})"></i>`; };
-const themePick = p => `<fieldset><legend>Color theme</legend><div class="looks">${radios(p + 'look', Object.fromEntries(Object.keys(LOOKS).map(k => [k, swatch(k) + LOOKS[k][0]])), D.settings.look)}</div></fieldset><fieldset><legend>Light or dark</legend>${seg(p + 'mode', { phone: 'Like my phone', light: 'Light', dark: 'Dark' }, D.settings.mode)}</fieldset>`;
+const themePick = p => `<fieldset><legend>Color theme</legend><div class="looks">${radios(p + 'look', Object.fromEntries(Object.keys(LOOKS).map(k => [k, swatch(k) + LOOKS[k][0]])), D.settings.look)}</div></fieldset><fieldset><legend>Light or dark</legend>${seg(p + 'mode', { phone: 'System', light: 'Light', dark: 'Dark' }, D.settings.mode)}</fieldset>`;
 const textPick = p => `<fieldset><legend>Text size</legend>${seg(p + 'text', TEXTS, D.settings.text)}</fieldset><fieldset><legend>Lettering</legend>${seg(p + 'font', { plain: 'Standard', atkinson: 'Atkinson', lexend: 'Lexend' }, D.settings.font)}<span class="hint">Atkinson is made for low vision. Lexend is made for easier reading.</span></fieldset>`;
 const huePick = now => `<fieldset><legend>Color</legend><div class="hues">${Object.entries(HUES).map(([k, [n, c]]) => `<label><input type="radio" name="hue" value="${k}" ${k === now ? 'checked' : ''}><i style="background:${c}"></i><span>${n}</span></label>`).join('')}</div></fieldset>`;
 const dots = (act, id, name) => `<button class="dots" type="button" data-do="${act}" data-id="${esc(id)}" aria-haspopup="dialog" aria-label="More for ${esc(name)}">${icon('dots')}</button>`;
@@ -189,7 +199,7 @@ const minsTo = (e, d) => { if (!e.leave || d !== today()) return null; const [h,
 const leaveText = (e, d) => { const n = minsTo(e, d); return !e.leave ? 'No set time' : n === null || n > 240 ? 'Leave at ' + clock(e.leave) : n > 0 ? `Leave in ${minText(n)}, at ${clock(e.leave)}` : n > -60 ? 'Time to leave' : 'Leave time was ' + clock(e.leave); };
 function tripBar(p, e, d) {
   const o = outingOf(e.outing, p), left = p.days[d]?.left[e.id], n = minsTo(e, d), lead = D.settings.lead, wide = n === null || left ? 0 : clamp(100 * n / lead, 0, 100);
-  return `<li class="trip${!left && n !== null && n <= 15 && n > -60 ? ' near' : ''}"><button class="tripname" data-do="trip" data-id="${e.id}" aria-haspopup="dialog"><b>${esc(o.name)}</b><span class="lt" data-e="${e.id}">${left ? 'Left at ' + new Date(left).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : leaveText(e, d)}</span></button>${d !== today() ? '' : left ? (p.home.length ? '<button class="btn" data-do="tab" data-id="home">Bring home</button>' : '') : `<button class="btn" data-do="leave" data-id="${e.id}" aria-label="Leave for ${esc(o.name)}">Leave</button>`}${n !== null && !left && n <= lead && n > 0 ? `<i class="fuse" aria-hidden="true"><i style="width:${wide}%"></i></i>` : ''}</li>`;
+  return `<li class="trip${!left && n !== null && n <= 15 && n > -60 ? ' near' : ''}"><button class="tripname" data-do="trip" data-id="${e.id}" aria-haspopup="dialog"><b>${esc(o.name)}</b><span class="lt" data-e="${e.id}">${left ? 'Left at ' + new Date(left).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : leaveText(e, d)}</span></button>${d !== today() ? '' : left ? (p.home.length ? '<button data-safe class="btn" data-do="tab" data-id="home">Bring home</button>' : '') : `<button data-safe class="btn" data-do="leave" data-id="${e.id}" aria-label="Leave for ${esc(o.name)}">Leave</button>`}${n !== null && !left && n <= lead && n > 0 ? `<i class="fuse" aria-hidden="true"><i style="width:${wide}%"></i></i>` : ''}</li>`;
 }
 function cardHtml(p, d, c, out) {
   const left = undone(p, d, c).length, n = c.items.length, ok = !left;
@@ -199,17 +209,17 @@ const SCREENS = {
   today(p) {
     const d = view(), ahead = d > today(), es = entries(p, d).filter(e => outingOf(e.outing, p)), all = cards(p, d), main = all.filter(c => c.kind !== 'last'), last = all.filter(c => c.kind === 'last' && !p.days[d]?.left[c.entry]), left = main.reduce((a, c) => a + undone(p, d, c).length, 0), lastLeft = last.reduce((a, c) => a + undone(p, d, c).length, 0);
     const wx = skyText(d), hasWx = p.lists.some(l => l.items.some(i => i.wx));
-    return `<div class="hd"><button class="who1" data-do="${many() ? 'people' : 'person'}" data-id="${p.id}" aria-haspopup="dialog" aria-label="${esc(p.name)}. ${many() ? 'Switch person' : 'Change name or color'}">${face(p)}</button><div class="dayname"><h1 tabindex="-1">${ahead ? 'Pack for ' : ''}${dayName(d)}</h1><p>${esc(p.name)}${wx ? ', ' + wx : ''}</p></div>${speakBtn()}<button class="chip" data-do="ahead">${ahead ? 'Today' : 'Tomorrow'}</button></div>
-    ${hasWx && !D.settings.weather && !D.seen.wx && !D.seen.askex && es.length ? '<div class="once"><p>Want the <b>weather</b> to pick coats and gloves?</p><button class="btn" data-do="wxon">Yes</button><button class="btn" data-do="wxoff">No</button></div>' : ''}
-    ${D.seen.askex && examplePlaces(p).length ? '<div class="once"><p>The places here are <b>examples</b>.</p><button class="btn" data-do="exkeep">Keep</button><button class="btn" data-do="examples">Change</button></div>' : ''}
+    return `<div class="hd"><button class="who1" data-do="${many() ? 'people' : 'person'}" data-id="${p.id}" aria-haspopup="dialog" aria-label="${esc(p.name)}. ${many() ? 'Switch person' : 'Change name or color'}">${face(p)}</button><div class="dayname"><h1 tabindex="-1" data-safe>${ahead ? 'Pack for ' : ''}${dayName(d)}</h1><p>${esc(p.name)}${wx ? ', ' + wx : ''}</p></div>${speakBtn()}<button class="chip" data-safe data-do="ahead">${ahead ? 'Today' : 'Tomorrow'}</button></div>
+    ${hasWx && !D.settings.weather && !D.seen.wx && !D.seen.askex && es.length ? '<div class="once"><p>Want the <b>weather</b> to pick coats and gloves?</p><button data-safe class="btn" data-do="wxon">Yes</button><button data-safe class="btn" data-do="wxoff">No</button></div>' : ''}
+    ${D.seen.askex && examplePlaces(p).length ? '<div class="once"><p>The places here are <b>examples</b>.</p><button data-safe class="btn" data-do="exkeep">Keep</button><button data-safe class="btn" data-do="examples">Change</button></div>' : ''}
     ${es.length ? `<ul class="trips" aria-label="Outings">${es.map(e => tripBar(p, e, d)).join('')}</ul>` : `<div class="trips"><p class="trip none">${ahead ? 'No outing planned.' : 'No outing today.'} <button class="link inline" data-do="day" data-id="${d}">Add one</button></p></div>`}
     ${main.length ? `<ul class="cards">${main.map(c => cardHtml(p, d, c, es.length > 0)).join('')}</ul>` : `<p class="empty">${p.lists.length ? ahead ? 'Nothing to pack ahead.' : 'Nothing needed right now.' : 'No lists yet. Open Lists to add some.'}</p>`}
     ${last.length ? `<ul class="cards final">${last.map(c => cardHtml(p, d, c)).join('')}</ul>` : ''}
-    ${left ? '<button class="btn main big" data-do="oneby">One thing at a time</button>' : lastLeft ? '<button class="btn main big" data-do="oneby">Start the last check</button>' : all.length ? `<p class="ready" role="status">${icon('check')}${ahead ? 'Packed for tomorrow' : 'All set'}</p>` : ''}`;
+    ${left ? '<button data-safe class="btn main big" data-do="oneby">One thing at a time</button>' : lastLeft ? '<button data-safe class="btn main big" data-do="oneby">Start the last check</button>' : all.length ? `<p class="ready" role="status">${icon('check')}${ahead ? 'Packed for tomorrow' : 'All set'}</p>` : ''}`;
   },
   week(p) {
     const t = today();
-    return `${title('Week', `<button class="chip" data-do="remind" aria-haspopup="dialog">${icon('clock')}Reminders</button>`)}<ul class="ledger rows days">${Array.from({ length: 7 }, (_, i) => plusDays(t, i)).map((d, i) => { const es = entries(p, d).filter(e => outingOf(e.outing, p)), swap = !!p.days[d]?.swap;
+    return `${title('Week', `<button class="chip" data-safe data-do="remind" aria-haspopup="dialog">${icon('clock')}Reminders</button>`)}<ul class="ledger rows days">${Array.from({ length: 7 }, (_, i) => plusDays(t, i)).map((d, i) => { const es = entries(p, d).filter(e => outingOf(e.outing, p)), swap = !!p.days[d]?.swap;
       return `<li><button class="dayrow" data-do="day" data-id="${d}" aria-haspopup="dialog"><span class="dd"><b>${dayName(d).slice(0, 3)}</b><small>${i ? shortDate(d) : 'Today'}</small></span><span class="who">${es.length ? es.map(e => `<b>${esc(outingOf(e.outing, p).name)}${e.leave ? ', ' + clock(e.leave) : ''}</b>${e.extras.length ? `<small>+ ${esc(e.extras.map(x => x.name).join(', '))}</small>` : ''}`).join('') : '<span class="soft">No outing</span>'}</span>${swap ? '<span class="tag soon">Different</span>' : ''}${icon('pen')}</button></li>`; }).join('')}</ul>`;
   },
   lists(p) {
@@ -217,14 +227,14 @@ const SCREENS = {
     const L = p.lists.filter(l => !q || same(l.name + ' ' + l.items.map(i => i.name).join(' ')).includes(q)), O = p.outings.filter(o => !q || same(o.name + ' ' + o.items.map(i => i.name).join(' ')).includes(q));
     const hit = x => q ? x.items.filter(i => same(i.name).includes(q)).map(i => i.name) : [];
     const row = (x, act, ico, sub) => `<li><button class="dayrow" data-do="${act}" data-id="${x.id}" aria-haspopup="dialog"><span class="thumb">${icon(ico)}</span><span class="who"><b>${esc(x.name)}</b><small>${esc(hit(x).length ? 'Has ' + hit(x).join(', ') : sub)}</small></span>${icon('pen')}</button></li>`;
-    return `${title('Lists', `<button class="chip" data-do="newlist" aria-haspopup="dialog">${icon('plus')}Add</button>`)}
+    return `${title('Lists', `<button class="chip" data-safe data-do="newlist" aria-haspopup="dialog">${icon('plus')}Add</button>`)}
     ${p.lists.length + p.outings.length > 4 || seek ? `<label class="sr" for="seek">Search lists and things</label><input id="seek" type="search" autocomplete="off" placeholder="Search lists and things" value="${esc(seek)}">` : ''}
     ${L.length ? `<ul class="ledger rows">${L.map(l => row(l, 'list', l.icon, [plural(l.items.length, 'thing'), l.when === 'out' ? used(l) : WHEN[l.when]].join(' · '))).join('')}</ul>` : `<p class="empty">${q ? 'No lists match that.' : 'No lists yet. Tap Add.'}</p>`}
-    ${O.length || !q ? `<div class="hd sub"><h2>Places you go</h2><button class="chip" data-do="place" aria-haspopup="dialog">${icon('plus')}Add</button></div>${O.length ? `<ul class="ledger rows">${O.map(o => row(o, 'outing', 'door', placeDays(p, o) || 'Not in the week yet')).join('')}</ul>` : '<p class="empty">None yet. Tap Add.</p>'}` : ''}`;
+    ${O.length || !q ? `<div class="hd sub"><h2>Places you go</h2><button class="chip" data-safe data-do="place" aria-haspopup="dialog">${icon('plus')}Add</button></div>${O.length ? `<ul class="ledger rows">${O.map(o => row(o, 'outing', 'door', placeDays(p, o) || 'Not in the week yet')).join('')}</ul>` : '<p class="empty">None yet. Tap Add.</p>'}` : ''}`;
   },
   home(p) {
-    const rows = (l, k) => `<ul class="ledger rows">${l.map(i => `<li><div class="who"><h3>${esc(i.name)}</h3>${i.from ? `<p>${k === 'home' ? 'Went to ' : 'From '}${esc(i.from)}${i.on < today() ? ', ' + shortDate(i.on) : ''}</p>` : ''}</div><button class="btn" data-do="got" data-id="${i.id}" data-kind="${k}" aria-label="${k === 'home' ? 'Got it back' : 'Restocked'}: ${esc(i.name)}">${k === 'home' ? 'Got it' : 'Restocked'}</button></li>`).join('')}</ul>`;
-    const add = (k, t) => `<form class="inline" data-add="${k}"><label class="sr" for="add-${k}">${t}</label><input id="add-${k}" name="name" maxlength="60" autocomplete="off" placeholder="${t}" required><button class="btn" type="submit">Add</button></form>`;
+    const rows = (l, k) => `<ul class="ledger rows">${l.map(i => `<li><div class="who"><h3>${esc(i.name)}</h3>${i.from ? `<p>${k === 'home' ? 'Went to ' : 'From '}${esc(i.from)}${i.on < today() ? ', ' + shortDate(i.on) : ''}</p>` : ''}</div><button data-safe class="btn" data-do="got" data-id="${i.id}" data-kind="${k}" aria-label="${k === 'home' ? 'Got it back' : 'Restocked'}: ${esc(i.name)}">${k === 'home' ? 'Got it' : 'Restocked'}</button></li>`).join('')}</ul>`;
+    const add = (k, t) => `<form class="inline" data-add="${k}"><label class="sr" for="add-${k}">${t}</label><input id="add-${k}" name="name" maxlength="60" autocomplete="off" placeholder="${t}" required><button data-safe class="btn" type="submit">Add</button></form>`;
     return `${title('Bring home')}${p.home.length ? rows(p.home, 'home') : '<p class="empty">Nothing to bring back right now. Things you mark to bring home show here after you leave.</p>'}${add('home', 'Something to bring home')}
     <h2>Running low</h2>${p.low.length ? rows(p.low, 'low') : '<p class="soft">Nothing to restock.</p>'}${add('low', 'Something to restock')}`;
   },
@@ -237,7 +247,7 @@ const itemRows = (p, d, c) => c.items.map(i => { const s = state(p, d, i.k), h =
 let openCard = '';
 function cardSheet(k) {
   const p = me(), d = view(), c = findCard(k); if (!c) return close();
-  open(c.name, `${c.kind === 'last' ? `<p>Right before you go to ${esc(c.place)}. Look or touch each thing, even if you checked it before.</p>` : ''}<ul class="ticks" id="ticks">${itemRows(p, d, c)}</ul>`, null, 'Close'); openCard = k;
+  open(c.name, `${c.kind === 'last' ? `<p>Right before you go to ${esc(c.place)}. Look or touch each thing, even if you checked it before.</p>` : ''}<ul class="ticks" id="ticks">${itemRows(p, d, c)}</ul>`, null, 'Close'); openCard = k; personal('A card on Today');
 }
 function refresh() { const c = openCard && findCard(openCard), u = $('#ticks'); if (c && u) u.innerHTML = itemRows(me(), view(), c); }
 function mark(k, v) { const p = me(), day = dayOf(p, view()); if (v) day.c[k] = v; else delete day.c[k]; save(); }
@@ -259,11 +269,11 @@ function allOf(k) {
 let skips = new Set();
 function oneBy() {
   const p = me(), d = view(), all = cards(p, d), main = all.filter(c => c.kind !== 'last').flatMap(c => c.items.map(i => ({ ...i, c }))), last = all.filter(c => c.kind === 'last' && !p.days[d]?.left[c.entry]).flatMap(c => c.items.map(i => ({ ...i, c })));
-  const todo = l => l.filter(i => !state(p, d, i.k)), inLast = !todo(main).length, list = inLast ? last : main; let left = todo(list);
+  const todo = l => l.filter(i => !state(p, d, i.k)), inLast = !todo(main).length, list = inLast ? last : main, left = todo(list);
   if (!left.length) return close();
   if (!left.some(i => !skips.has(i.k))) skips = new Set();
   const i = left.find(x => !skips.has(x.k)), n = list.length - left.length;
-  open(i.c.name, `<div id="how"><p class="soft">${n} of ${list.length} done${inLast ? `. Last check for ${esc(i.c.place)}` : ''}</p><progress max="${list.length}" value="${n}" aria-hidden="true"></progress><div class="stp one" tabindex="-1">${icon(i.c.icon)}<p>${esc(i.name)}</p>${hintOf(p, i, d) ? `<small>${hintOf(p, i, d)}</small>` : ''}</div><button class="btn main big" data-do="onedone" data-id="${i.k}" data-card="${i.c.key}">Done</button><div class="pair"><button class="btn" data-do="oneskip" data-id="${i.k}">Later</button><button class="btn" data-do="onenot" data-id="${i.k}" data-card="${i.c.key}">Not needed today</button></div></div>`, null, 'Stop for now', 'tall');
+  open(i.c.name, `<div id="how"><p class="soft">${n} of ${list.length} done${inLast ? `. Last check for ${esc(i.c.place)}` : ''}</p><progress max="${list.length}" value="${n}" aria-hidden="true"></progress><div class="stp one" tabindex="-1">${icon(i.c.icon)}<p>${esc(i.name)}</p>${hintOf(p, i, d) ? `<small>${hintOf(p, i, d)}</small>` : ''}</div><button data-safe class="btn main big" data-do="onedone" data-id="${i.k}" data-card="${i.c.key}">Done</button><div class="pair"><button data-safe class="btn" data-do="oneskip" data-id="${i.k}">Later</button><button data-safe class="btn" data-do="onenot" data-id="${i.k}" data-card="${i.c.key}">Not needed today</button></div></div>`, null, 'Stop for now', 'tall'); personal('One thing at a time');
   say(`${i.name}. ${n} of ${list.length} done`); $('.stp').focus({ preventScroll: true });
 }
 function oneNext(k, v, key) {
@@ -273,20 +283,20 @@ function oneNext(k, v, key) {
   const p = me(), d = view(), rest = cards(p, d).filter(x => x.kind !== 'last').some(x => undone(p, d, x).length);
   if (rest || !wasMain) return oneBy();
   const last = cards(p, d).some(x => x.kind === 'last' && !p.days[d]?.left[x.entry]);
-  open(d > today() ? 'Packed for tomorrow' : last ? 'Everything is packed' : 'All set', `<div class="party" aria-hidden="true"></div><p>${last ? 'Take a break if you have time. Do the last check right before you go out the door.' : 'Nice work. That\'s everything.'}</p>${last ? '<button class="btn main big" data-foot data-do="oneby">Start the last check</button>' : ''}`, null, 'Done'); party();
+  open(d > today() ? 'Packed for tomorrow' : last ? 'Everything is packed' : 'All set', `<div class="party" aria-hidden="true"></div><p>${last ? 'Take a break if you have time. Do the last check right before you go out the door.' : 'Nice work. That\'s everything.'}</p>${last ? '<button data-safe class="btn main big" data-foot data-do="oneby">Start the last check</button>' : ''}`, null, 'Done'); party();
 }
 
 /* ---------- Leaving, and what comes home ---------- */
 const tripOf = (id, d = view()) => entries(me(), d).find(e => e.id === id);
 function readySheet(e) {
-  open('Huzzah! Ready to go', `<div class="party" aria-hidden="true"></div><p class="long">You have everything for ${esc(outingOf(e.outing).name)}.</p>${homeNote(e)}<button class="btn main big" data-foot data-do="leavenow" data-id="${e.id}">I'm leaving</button>`, null, 'Not yet'); party(); say('Huzzah! Ready to go');
+  open('Huzzah! Ready to go', `<div class="party" aria-hidden="true"></div><p class="long">You have everything for ${esc(outingOf(e.outing).name)}.</p>${homeNote(e)}<button data-safe class="btn main big" data-foot data-do="leavenow" data-id="${e.id}">I'm leaving</button>`, null, 'Not yet'); party(); say('Huzzah! Ready to go');
 }
 const taking = e => { const p = me(), d = view(); return cards(p, d).filter(c => c.kind !== 'last' && c.kind !== 'daily' && forEntry(c, e)).flatMap(c => c.items).filter(i => i.home && state(p, d, i.k) === 1); };
 const homeNote = e => { const l = taking(e).map(i => esc(i.name)); return l.length ? `<p>To bring home: <b>${andList(l)}</b>.</p>` : ''; };
 function leaveSheet(e) {
   const p = me(), d = view(), miss = cards(p, d).filter(c => forEntry(c, e)).map(c => [c, undone(p, d, c)]).filter(x => x[1].length);
   if (!miss.length) return readySheet(e);
-  open('Wait, check these first', `<ul class="ledger miss">${miss.map(([c, l]) => `<li><h3>${esc(c.name)}</h3><p>${esc(l.map(i => i.name).join(', '))}</p></li>`).join('')}</ul><button class="btn main big" data-foot data-do="oneby">Go through them</button><button class="btn" data-do="leavenow" data-id="${e.id}">Leave anyway</button>`, null, 'Go back');
+  open('Wait, check these first', `<ul class="ledger miss">${miss.map(([c, l]) => `<li><h3>${esc(c.name)}</h3><p>${esc(l.map(i => i.name).join(', '))}</p></li>`).join('')}</ul><button data-safe class="btn main big" data-foot data-do="oneby">Go through them</button><button data-safe class="btn" data-do="leavenow" data-id="${e.id}">Leave anyway</button>`, null, 'Go back');
 }
 function leaveNow(e) {
   const p = me(), d = view(), o = outingOf(e.outing), l = taking(e);
@@ -295,7 +305,7 @@ function leaveNow(e) {
 }
 function tripSheet(e) {
   const p = me(), d = view(), o = outingOf(e.outing), left = p.days[d]?.left[e.id];
-  open(o.name, `<p>${left ? 'You already left.' : leaveText(e, d) + '.'}</p>${e.extras.length ? `<p>Extra this time: ${esc(andList(e.extras.map(x => x.name)))}.</p>` : ''}<div class="lines">${left ? line('undo', 'Not gone yet', 'unleave', e.id) : ''}${line('week', 'Change just this day', 'dayone', d)}${line('pen', 'Edit what it always needs', 'outing', o.id)}</div>`);
+  open(o.name, `<p>${left ? 'You already left.' : leaveText(e, d) + '.'}</p>${e.extras.length ? `<p>Extra this time: ${esc(andList(e.extras.map(x => x.name)))}.</p>` : ''}<div class="lines">${left ? line('undo', 'Not gone yet', 'unleave', e.id) : ''}${line('week', 'Change just this day', 'dayone', d)}${line('pen', 'Edit what it always needs', 'outing', o.id)}</div>`); personal('An outing');
 }
 
 /* ---------- The week ---------- */
@@ -305,36 +315,38 @@ const editable = () => { const p = me(), { d, one } = edited; if (!one) return p
 function daySheet(d, one = !!me().days[d]?.swap) {
   edited = { d, one }; const p = me(), es = which().filter(e => outingOf(e.outing));
   open(dayName(d), `<fieldset><legend>Change</legend>${seg('scope', { every: `Every ${dayName(d)}`, one: `Just ${shortDate(d)}` }, one ? 'one' : 'every')}</fieldset>${!one && p.days[d]?.swap ? `<p class="good">${shortDate(d)} is set differently, so changes here start the ${dayName(d)} after.</p>` : ''}
-  ${es.length ? `<ul class="ledger rows">${es.map(e => `<li><div class="who"><h3>${esc(outingOf(e.outing).name)}</h3><p>${e.leave ? 'Leave at ' + clock(e.leave) : 'No set time'}${e.extras.length ? '. ' + esc(e.extras.map(x => x.name).join(', ')) : ''}</p></div><button class="btn" data-do="entry" data-id="${e.id}" aria-label="Edit ${esc(outingOf(e.outing).name)}">Edit</button><button class="dots" data-do="unentry" data-id="${e.id}" aria-label="Take ${esc(outingOf(e.outing).name)} off">${icon('trash')}</button></li>`).join('')}</ul>` : '<p class="empty">No outing. Every-day lists still show.</p>'}
-  <button class="btn" data-do="entry">Add an outing</button>${one && p.days[d]?.swap ? `<button class="btn" data-do="usual" data-id="${d}">Back to the usual ${dayName(d)}</button>` : ''}`, null, 'Done');
+  ${es.length ? `<ul class="ledger rows">${es.map(e => `<li><div class="who"><h3>${esc(outingOf(e.outing).name)}</h3><p>${e.leave ? 'Leave at ' + clock(e.leave) : 'No set time'}${e.extras.length ? '. ' + esc(e.extras.map(x => x.name).join(', ')) : ''}</p></div><button data-safe class="btn" data-do="entry" data-id="${e.id}" aria-label="Edit ${esc(outingOf(e.outing).name)}">Edit</button><button class="dots" data-do="unentry" data-id="${e.id}" aria-label="Take ${esc(outingOf(e.outing).name)} off">${icon('trash')}</button></li>`).join('')}</ul>` : '<p class="empty">No outing. Every-day lists still show.</p>'}
+  <button data-safe class="btn" data-do="entry">Add an outing</button>${one && p.days[d]?.swap ? `<button data-safe class="btn" data-do="usual" data-id="${d}">Back to the usual ${dayName(d)}</button>` : ''}`, null, 'Done');
+  personal('One day');
 }
 const lines = (t, old = [], home = false) => [...new Set(t.split('\n').map(x => okName(x)).filter(Boolean))].map(n => { const had = old.find(o => same(o.name) === same(n)); return { id: had?.id || newId(), name: n, wx: had?.wx || '', home }; });
 const extraFields = (l, a, b) => `<div><label for="ex">${a} <span class="hint">One on each line</span></label><textarea id="ex" name="ex" rows="2">${esc(l.filter(i => !i.home).map(i => i.name).join('\n'))}</textarea></div><div><label for="exh">${b} <span class="hint">These go on Bring home after you leave</span></label><textarea id="exh" name="exh" rows="2">${esc(l.filter(i => i.home).map(i => i.name).join('\n'))}</textarea></div>`;
 const bothLines = (d, old) => { const h = lines(d.get('exh'), old, true); return [...lines(d.get('ex'), old).filter(i => !h.some(x => same(x.name) === same(i.name))), ...h].slice(0, 60); };
 function entrySheet(id) {
   const p = me(), { d, one } = edited, e = which().find(x => x.id === id), back = () => daySheet(d, one);
-  open(e ? 'Edit ' + outingOf(e.outing).name : 'Add an outing', `<p class="soft">${one ? 'Just ' + shortDate(d) : 'Every ' + dayName(d)}</p><form>${p.outings.length ? `<div><label for="where">Where</label>${picks('where', 'where', { ...Object.fromEntries(p.outings.map(o => [o.id, o.name])), '+': 'Somewhere new' }, e?.outing || p.outings[0].id)}</div>` : ''}<div id="newplace" ${p.outings.length ? 'hidden' : ''}><label for="place">Name of the place</label><input id="place" name="place" maxlength="60" autocomplete="off"></div><div><label for="leave">Time to leave <span class="soft">(optional)</span></label><input id="leave" name="leave" type="time" value="${e?.leave || ''}"></div>${extraFields(e?.extras || [], 'Extra things', 'Extra things to bring home')}<p class="error" role="alert"></p><button class="btn main big" type="submit">Save</button></form>`, f => {
+  open(e ? 'Edit ' + outingOf(e.outing).name : 'Add an outing', `<p class="soft">${one ? 'Just ' + shortDate(d) : 'Every ' + dayName(d)}</p><form>${p.outings.length ? `<div><label for="where">Where</label>${picks('where', 'where', { ...Object.fromEntries(p.outings.map(o => [o.id, o.name])), '+': 'Somewhere new' }, e?.outing || p.outings[0].id)}</div>` : ''}<div id="newplace" ${p.outings.length ? 'hidden' : ''}><label for="place">Name of the place</label><input id="place" name="place" maxlength="60" autocomplete="off"></div><div><label for="leaveat">Time to leave <span class="soft">(optional)</span></label><input id="leaveat" name="leave" type="time" value="${e?.leave || ''}"></div>${extraFields(e?.extras || [], 'Extra things', 'Extra things to bring home')}<p class="error" role="alert"></p><button data-safe class="btn main big" type="submit">Save</button></form>`, f => {
     let w = f.get('where') || '+'; const name = okName(f.get('place'));
     if (w === '+') { if (!name) throw 'Type a name for the place.'; const twin = p.outings.find(o => same(o.name) === same(name)); if (twin) w = twin.id; else { w = newId(); p.outings.push({ id: w, name, lists: p.lists.filter(l => l.when !== 'daily').map(l => l.id), items: [] }); } }
     const l = editable(), now = { outing: w, leave: okTime(f.get('leave')), extras: bothLines(f, e?.extras) }, old = l.find(x => x.id === id);
     if (old) Object.assign(old, now); else l.push({ id: newId(), ...now });
     save(); draw(); back(); toast('Saved.');
-  }, null); onClose = null; $('.foot', sheet).insertAdjacentHTML('afterbegin', '<button class="btn" type="button" data-do="backday">Go back</button>');
+  }, null); onClose = null; $('.foot', sheet).insertAdjacentHTML('afterbegin', '<button data-safe class="btn" type="button" data-do="backday">Go back</button>');
 }
 function outingSheet(id) {
   const p = me(), o = outingOf(id);
-  open(o.name, `<form><div><label for="name">Name</label><input id="name" name="name" maxlength="60" autocomplete="off" value="${esc(o.name)}" required></div><fieldset><legend>Lists it needs</legend>${chips('l', p.lists.filter(l => l.when !== 'daily').map(l => [l.id, l.name]), o.lists)}<span class="hint">Every-day lists always show.</span></fieldset>${extraFields(o.items, 'Always bring', 'Always bring, and bring home')}<p class="error" role="alert"></p><button class="btn main big" type="submit">Save</button></form><div class="lines">${line('week', 'Days, time and extra things', 'place', o.id)}${line('trash', 'Remove this place', 'delouting', o.id)}</div>`, f => {
+  open(o.name, `<form><div><label for="name">Name</label><input id="name" name="name" maxlength="60" autocomplete="off" value="${esc(o.name)}" required></div><fieldset><legend>Lists it needs</legend>${chips('l', p.lists.filter(l => l.when !== 'daily').map(l => [l.id, l.name]), o.lists)}<span class="hint">Every-day lists always show.</span></fieldset>${extraFields(o.items, 'Always bring', 'Always bring, and bring home')}<p class="error" role="alert"></p><button data-safe class="btn main big" type="submit">Save</button></form><div class="lines">${line('week', 'Days, time and extra things', 'place', o.id)}${line('trash', 'Remove this place', 'delouting', o.id)}</div>`, f => {
     const n = okName(f.get('name')); if (!n) throw 'Type a name.'; if (p.outings.some(x => x !== o && same(x.name) === same(n))) throw `You already have ${n}.`;
     Object.assign(o, { name: n, lists: f.getAll('l'), items: bothLines(f, o.items) }); save(); close(); draw(); toast('Saved.');
   }, 'Cancel');
+  personal('A place');
 }
 
 // One form for a place: its days, its time to leave, and the extra things for each day.
 function placeSheet(id, from) {
   const p = me(), o = outingOf(id), at = DAYS.map((_, i) => o && p.week[i].find(e => e.outing === o.id)), time = at.find(e => e?.leave)?.leave || '', wasHome = at.map(e => !e || !e.extras.length || e.extras.every(i => i.home));
-  open(o ? 'Edit ' + o.name : 'Add a place', `<form><div><label for="name">Place</label><input id="name" name="name" maxlength="60" autocomplete="off" placeholder="Like school, work or the library" value="${esc(o?.name || '')}" required></div><fieldset><legend>Which days?</legend>${chips('d', DAYS.map((d, i) => [String(i), d.slice(0, 3)]), at.flatMap((e, i) => e ? [String(i)] : []))}</fieldset><div><label for="leave">Time to leave <span class="soft">(optional)</span></label><input id="leave" name="leave" type="time" value="${time}"></div>
+  open(o ? 'Edit ' + o.name : 'Add a place', `<form><div><label for="name">Place</label><input id="name" name="name" maxlength="60" autocomplete="off" placeholder="Like school, work or the library" value="${esc(o?.name || '')}" required></div><fieldset><legend>Which days?</legend>${chips('d', DAYS.map((d, i) => [String(i), d.slice(0, 3)]), at.flatMap((e, i) => e ? [String(i)] : []))}</fieldset><div><label for="leaveat">Time to leave <span class="soft">(optional)</span></label><input id="leaveat" name="leave" type="time" value="${time}"></div>
   ${DAYS.map((d, i) => `<div class="dayx" data-day="${i}" ${at[i] ? '' : 'hidden'}><label for="x${i}">Extra things on ${d} <span class="hint">One on each line. Leave it empty if there aren't any.</span></label><textarea id="x${i}" name="x${i}" rows="2">${esc((at[i]?.extras || []).map(x => x.name).join('\n'))}</textarea><label class="check"><input type="checkbox" name="h${i}" ${wasHome[i] ? 'checked' : ''}><span>Remind me to bring these home</span></label></div>`).join('')}
-  <p class="error" role="alert"></p><button class="btn main big" type="submit">Save</button></form>`, f => {
+  <p class="error" role="alert"></p><button data-safe class="btn main big" type="submit">Save</button></form>`, f => {
     const n = okName(f.get('name')), days = f.getAll('d').map(Number), leave = okTime(f.get('leave')); if (!n) throw 'Type a name for the place.'; if (p.outings.some(x => x !== o && same(x.name) === same(n))) throw `You already have ${n}.`; if (!days.length) throw 'Pick at least one day.';
     let x = o; if (x) x.name = n; else p.outings.push(x = { id: newId(), name: n, lists: outLists(p), items: [] });
     DAYS.forEach((_, i) => {
@@ -345,7 +357,8 @@ function placeSheet(id, from) {
     });
     save(); draw(); if (from === 'wiz') wizard(3); else { close(); toast('Saved.'); }
   }, from === 'wiz' ? null : 'Cancel');
-  if (from === 'wiz') { onClose = wizDone; $('.foot', sheet).insertAdjacentHTML('afterbegin', '<button class="btn" type="button" data-do="placeback">Go back</button>'); }
+  if (from === 'wiz') { onClose = () => wizard(3); // closing it goes back to the places, not out of setup
+     $('.foot', sheet).insertAdjacentHTML('afterbegin', '<button data-safe class="btn" type="button" data-do="placeback">Go back</button>'); }
 }
 const placeDays = (p, o) => andList(DAYS.filter((_, i) => p.week[i].some(e => e.outing === o.id)).map(x => x.slice(0, 3)));
 const placeExtras = (p, o) => p.week.flatMap((l, i) => l.filter(e => e.outing === o.id && e.extras.length).map(e => `${DAYS[i].slice(0, 3)}: ${e.extras.map(x => x.name).join(', ')}`)).join('. ');
@@ -363,7 +376,7 @@ const calLink = a => 'https://calendar.google.com/calendar/render?' + new URLSea
 function remindSheet() {
   const p = me(), l = alarms(p).sort((a, b) => (a.w + 6) % 7 - (b.w + 6) % 7);
   open('Reminders', `<p>The app can't ring while it's closed, but your phone's calendar can. Add each one once and it repeats every week.</p><div><label for="lead">Start getting ready</label>${picks('lead', 'lead', { 15: '15 minutes before', 30: '30 minutes before', 45: '45 minutes before', 60: '1 hour before', 90: '1 hour 30 minutes before' }, D.settings.lead)}</div>
-  ${l.length ? `<ul class="ledger rows">${l.map(a => `<li><div class="who"><h3>${esc(a.text.slice(11))}, ${DAYS[a.w]}</h3><p>Reminds you at ${a.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</p></div><a class="btn" href="${esc(calLink(a))}" target="_blank" rel="noopener" aria-label="Add ${esc(a.text.slice(11))} on ${DAYS[a.w]} to Google Calendar">Add</a></li>`).join('')}</ul><p class="small soft">Add opens Google Calendar with the name, time and app link filled in. Set the alert to "at time of event" there. If the time changes later, change it in the calendar too.</p><button class="btn" data-do="icsfile">Use a different calendar</button>` : '<p class="empty">Give an outing a time to leave first. Open Week, tap a day, then Edit.</p>'}`, null, 'Done');
+  ${l.length ? `<ul class="ledger rows">${l.map(a => `<li><div class="who"><h3>${esc(a.text.slice(11))}, ${DAYS[a.w]}</h3><p>Reminds you at ${a.start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</p></div><a data-safe class="btn" href="${esc(calLink(a))}" target="_blank" rel="noopener" aria-label="Add ${esc(a.text.slice(11))} on ${DAYS[a.w]} to Google Calendar">Add</a></li>`).join('')}</ul><p class="small soft">Add opens Google Calendar with the name, time and app link filled in. Set the alert to "at time of event" there. If the time changes later, change it in the calendar too.</p><button data-safe class="btn" data-do="icsfile">Use a different calendar</button>` : '<p class="empty">Give an outing a time to leave first. Open Week, tap a day, then Edit.</p>'}`, null, 'Done');
 }
 function icsFile() {
   const e = s => s.replace(/[\\;,]/g, '\\$&'), out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Needs List//EN', ...alarms(me()).flatMap(a => ['BEGIN:VEVENT', 'UID:' + me().id + '-' + a.id + '@needs-list', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, ''), 'DTSTART:' + stamp(a.start), 'DTEND:' + stamp(a.end), 'RRULE:' + a.rule, 'SUMMARY:' + e(a.text), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + e(a.text), 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT']), 'END:VCALENDAR'];
@@ -374,19 +387,20 @@ function saveFile(text, name, type) { const a = document.createElement('a'); a.h
 /* ---------- Editing lists ---------- */
 function listSheet(id, good = '') {
   const l = listOf(id);
-  open(l.name, `<p class="soft">${l.when === 'daily' ? 'Shows every day.' : l.when === 'last' ? 'A second check, right before leaving.' : 'Shows on days with an outing that uses it.'}</p>${good ? `<p class="good" role="status">${esc(good)}</p>` : ''}<form class="inline" id="additem" data-list="${l.id}"><label class="sr" for="newitem">Add something</label><input id="newitem" name="name" maxlength="60" autocomplete="off" placeholder="Add something" required><button class="btn main" type="submit">Add</button></form>
-  ${l.items.length ? `<ul class="ledger rows">${l.items.map(i => `<li><div class="who"><h3>${esc(i.name)}</h3>${i.wx || i.home ? `<p>${[wxName(i.wx, me().temps), i.home ? 'Bring it home' : ''].filter(Boolean).join(' · ')}</p>` : ''}</div><button class="btn" data-do="item" data-id="${i.id}" data-list="${l.id}" aria-label="Edit ${esc(i.name)}">Edit</button></li>`).join('')}</ul>` : '<p class="empty">Nothing on this list yet.</p>'}
+  open(l.name, `<p class="soft">${l.when === 'daily' ? 'Shows every day.' : l.when === 'last' ? 'A second check, right before leaving.' : 'Shows on days with an outing that uses it.'}</p>${good ? `<p class="good" role="status">${esc(good)}</p>` : ''}<form class="inline" id="additem" data-list="${l.id}"><label class="sr" for="newitem">Add something</label><input id="newitem" name="name" maxlength="60" autocomplete="off" placeholder="Add something" required><button data-safe class="btn main" type="submit">Add</button></form>
+  ${l.items.length ? `<ul class="ledger rows">${l.items.map(i => `<li><div class="who"><h3>${esc(i.name)}</h3>${i.wx || i.home ? `<p>${[wxName(i.wx, me().temps), i.home ? 'Bring it home' : ''].filter(Boolean).join(' · ')}</p>` : ''}</div><button data-safe class="btn" data-do="item" data-id="${i.id}" data-list="${l.id}" aria-label="Edit ${esc(i.name)}">Edit</button></li>`).join('')}</ul>` : '<p class="empty">Nothing on this list yet.</p>'}
   <div class="lines">${line('pen', 'Name, picture and when it shows', 'listform', l.id)}${me().lists[0] === l ? '' : line('up', 'Move this list up', 'listup', l.id)}${line('trash', 'Remove this list', 'dellist', l.id)}</div>`, null, 'Done');
+  personal('A list');
 }
 function itemSheet(lid, id) {
   const l = listOf(lid), i = l.items.find(x => x.id === id), t = me().temps;
-  open('Edit ' + i.name, `<form><div><label for="name">Name</label><input id="name" name="name" maxlength="60" autocomplete="off" value="${esc(i.name)}" required></div><div><label for="wx">When it's needed</label>${picks('wx', 'wx', Object.fromEntries(WX.map(k => [k, wxName(k, t) || 'Always'])), i.wx)}</div><label class="check"><input type="checkbox" name="home" ${i.home ? 'checked' : ''}><span>Bring it home<span class="hint">After you leave, it goes on the Bring home list.</span></span></label><p class="error" role="alert"></p><button class="btn main big" type="submit">Save</button></form><div class="lines">${l.items[0] === i ? '' : line('up', 'Move up', 'itemup', i.id, '', `data-list="${l.id}"`)}${line('trash', 'Remove', 'delitem', i.id, '', `data-list="${l.id}"`)}</div>`, f => {
+  open('Edit ' + i.name, `<form><div><label for="name">Name</label><input id="name" name="name" maxlength="60" autocomplete="off" value="${esc(i.name)}" required></div><div><label for="wx">When it's needed</label>${picks('wx', 'wx', Object.fromEntries(WX.map(k => [k, wxName(k, t) || 'Always'])), i.wx)}</div><label class="check"><input type="checkbox" name="home" ${i.home ? 'checked' : ''}><span>Bring it home<span class="hint">After you leave, it goes on the Bring home list.</span></span></label><p class="error" role="alert"></p><button data-safe class="btn main big" type="submit">Save</button></form><div class="lines">${l.items[0] === i ? '' : line('up', 'Move up', 'itemup', i.id, '', `data-list="${l.id}"`)}${line('trash', 'Remove', 'delitem', i.id, '', `data-list="${l.id}"`)}</div>`, f => {
     const n = okName(f.get('name')); if (!n) throw 'Type a name.'; Object.assign(i, { name: n, wx: f.get('wx'), home: !!f.get('home') }); save(); draw(); listSheet(lid);
-  }, null); $('.foot', sheet).insertAdjacentHTML('afterbegin', `<button class="btn" type="button" data-do="list" data-id="${l.id}">Go back</button>`);
+  }, null); $('.foot', sheet).insertAdjacentHTML('afterbegin', `<button data-safe class="btn" type="button" data-do="list" data-id="${l.id}">Go back</button>`);
 }
 function listForm(id) {
   const p = me(), l = listOf(id) || { name: '', icon: '', when: 'out' };
-  open(id ? 'Edit ' + l.name : 'Make a list', `<form><div><label for="name">Name</label><input id="name" name="name" maxlength="60" autocomplete="off" value="${esc(l.name)}" required></div><fieldset><legend>When it shows</legend><div class="choices wide">${Object.entries({ out: 'With outings that use it', daily: 'Every day', last: 'As a last check, right before leaving' }).map(([v, t]) => `<label><input type="radio" name="when" value="${v}" ${v === l.when ? 'checked' : ''}>${t}</label>`).join('')}</div></fieldset><fieldset><legend>Picture</legend><div class="icons">${Object.entries(LIST_ICONS).map(([k, t]) => `<label><input type="radio" name="icon" value="${k}" ${k === l.icon ? 'checked' : ''}><span>${icon(k)}<span class="sr">${t}</span></span></label>`).join('')}</div></fieldset><p class="error" role="alert"></p><button class="btn main big" type="submit">Save</button></form>`, f => {
+  open(id ? 'Edit ' + l.name : 'Make a list', `<form><div><label for="name">Name</label><input id="name" name="name" maxlength="60" autocomplete="off" value="${esc(l.name)}" required></div><fieldset><legend>When it shows</legend><div class="choices wide">${Object.entries({ out: 'With outings that use it', daily: 'Every day', last: 'As a last check, right before leaving' }).map(([v, t]) => `<label><input type="radio" name="when" value="${v}" ${v === l.when ? 'checked' : ''}>${t}</label>`).join('')}</div></fieldset><fieldset><legend>Picture</legend><div class="icons">${Object.entries(LIST_ICONS).map(([k, t]) => `<label><input type="radio" name="icon" value="${k}" ${k === l.icon ? 'checked' : ''}><span>${icon(k)}<span class="sr">${t}</span></span></label>`).join('')}</div></fieldset><p class="error" role="alert"></p><button data-safe class="btn main big" type="submit">Save</button></form>`, f => {
     const n = okName(f.get('name')); if (!n) throw 'Type a name.'; if (p.lists.some(x => x.id !== id && same(x.name) === same(n))) throw `You already have ${n}.`;
     let x = listOf(id); const now = { name: n, when: f.get('when'), icon: f.get('icon') || guessIcon(n) };
     if (x) Object.assign(x, now); else { x = { id: newId(), items: [], ...now }; p.lists.push(x); if (x.when !== 'daily') p.outings.forEach(o => o.lists.push(x.id)); }
@@ -395,7 +409,7 @@ function listForm(id) {
 }
 function newList() {
   const have = new Set(me().lists.map(l => same(l.name))), l = READY.filter(r => !have.has(same(r.name)));
-  open('Add lists', `${l.length ? `<form><fieldset><legend>Ready-made</legend>${chips('k', l.map(r => [r.key, r.name]))}<span class="hint">Tap any, then change what's on them. Lists for going out are added to all your outings.</span></fieldset><p class="error" role="alert"></p><button class="btn main big" type="submit">Add these</button></form>` : ''}<button class="btn" data-do="listform">Make my own</button>`, f => {
+  open('Add lists', `${l.length ? `<form><fieldset><legend>Ready-made</legend>${chips('k', l.map(r => [r.key, r.name]))}<span class="hint">Tap any, then change what's on them. Lists for going out are added to all your outings.</span></fieldset><p class="error" role="alert"></p><button data-safe class="btn main big" type="submit">Add these</button></form>` : ''}<button data-safe class="btn" data-do="listform">Make my own</button>`, f => {
     const k = f.getAll('k'), p = me(); if (!k.length) throw 'Tap at least one first.';
     k.map(readyList).forEach(x => { p.lists.push(x); if (x.when !== 'daily') p.outings.forEach(o => o.lists.push(x.id)); }); save(); close(); draw(); toast(plural(k.length, 'list') + ' added.');
   }, 'Cancel');
@@ -403,27 +417,28 @@ function newList() {
 
 /* ---------- People, and sending a setup ---------- */
 const progress = p => { const d = today(), l = cards(p, d).flatMap(c => c.items), n = l.filter(i => state(p, d, i.k)).length; return l.length ? n === l.length ? 'All done' : `${n} of ${l.length} done` : 'Nothing today'; };
-const peopleSheet = () => open('Who\'s getting ready?', `<ul class="ledger rows">${D.people.map(p => `<li><button class="dayrow" data-do="switch" data-id="${p.id}" ${p.id === D.me ? 'aria-current="true"' : ''}>${face(p)}<span class="who"><b>${esc(p.name)}</b><small>${progress(p)}${p.id === D.me && D.people.length > 1 ? ' · Showing now' : ''}</small></span></button>${dots('person', p.id, p.name)}</li>`).join('')}</ul><button class="btn" data-do="person">Add a person</button>`, null, 'Close');
+const peopleSheet = () => open('Who\'s getting ready?', `<ul class="ledger rows">${D.people.map(p => `<li><button class="dayrow" data-do="switch" data-id="${p.id}" ${p.id === D.me ? 'aria-current="true"' : ''}>${face(p)}<span class="who"><b>${esc(p.name)}</b><small>${progress(p)}${p.id === D.me && D.people.length > 1 ? ' · Showing now' : ''}</small></span></button>${dots('person', p.id, p.name)}</li>`).join('')}</ul><button data-safe class="btn" data-do="person">Add a person</button>`, null, 'Close');
 function personSheet(id) {
   const p = D.people.find(x => x.id === id), free = Object.keys(HUES).find(h => !D.people.some(x => x.hue === h)) || 'blue';
-  open(p ? p.name : 'Add a person', `<form><div><label for="name">Name</label><input id="name" name="name" maxlength="20" autocomplete="off" value="${esc(p?.name || '')}" required></div>${huePick(p?.hue || free)}${p ? '' : `<div><label for="from">Start with</label>${picks('from', 'from', { ready: 'Ready-made lists', ...Object.fromEntries(D.people.map(x => [x.id, `The same lists and week as ${x.name}`])), none: 'Nothing yet' }, D.people[0]?.id || 'ready')}</div>`}<p class="error" role="alert"></p><button class="btn main big" type="submit">Save</button></form>${p && D.people.length > 1 ? `<button class="link" data-do="delperson" data-id="${p.id}">Remove ${esc(p.name)}</button>` : ''}`, f => {
+  open(p ? p.name : 'Add a person', `<form><div><label for="name">Name</label><input id="name" name="name" maxlength="20" autocomplete="off" value="${esc(p?.name || '')}" required></div>${huePick(p?.hue || free)}${p ? '' : `<div><label for="from">Start with</label>${picks('from', 'from', { ready: 'Ready-made lists', ...Object.fromEntries(D.people.map(x => [x.id, `The same lists and week as ${x.name}`])), none: 'Nothing yet' }, D.people[0]?.id || 'ready')}</div>`}<p class="error" role="alert"></p><button data-safe class="btn main big" type="submit">Save</button></form>${p && D.people.length > 1 ? `<button class="link" data-do="delperson" data-id="${p.id}">Remove ${esc(p.name)}</button>` : ''}`, f => {
     const n = okName(f.get('name'), 20); if (!n) throw 'Type a name.'; if (D.people.some(x => x !== p && same(x.name) === same(n))) throw `${n} is already here.`; if (!p && D.people.length >= 12) throw 'This phone can hold 12 people.';
     if (p) { p.name = n; p.hue = f.get('hue'); } else { const w = f.get('from'), src = D.people.find(x => x.id === w), x = src ? okPerson({ ...setupOf(src), id: newId(), name: n, hue: f.get('hue') }) : newPerson(n, f.get('hue'), w === 'ready' ? READY.filter(r => r.start).map(r => r.key) : []); D.people.push(x); D.me = x.id; viewing = ''; }
     save(); draw(); close(); toast('Saved.');
   }, 'Cancel');
+  if (p) personal('Name and color');
 }
 const setupOf = p => structuredClone({ lists: p.lists, outings: p.outings, week: p.week, temps: p.temps });
 const setupText = p => JSON.stringify({ app: APP.id, kind: 'setup', version: VERSION, name: p.name, setup: setupOf(p) });
-const setupSheet = () => open('Send a setup', `<p>Copies <b>${esc(me().name)}</b>'s lists, outings and week to another phone. Checks and the Bring home list aren't included.</p><button class="btn main big" data-do="sendsetup">Send it</button><button class="btn" data-do="savesetup">Save it as a file</button><div><label for="setupfile">Open a setup someone sent you</label><input type="file" id="setupfile" accept=".txt,.json,text/plain,application/json"></div>`);
+const setupSheet = () => open('Send a setup', `<p>Copies <b>${esc(me().name)}</b>'s lists, outings and week to another phone. Checks and the Bring home list aren't included.</p><button data-safe class="btn main big" data-do="sendsetup">Send it</button><button data-safe class="btn" data-do="savesetup">Save it as a file</button><div><label for="setupfile">Open a setup someone sent you</label><input type="file" id="setupfile" accept=".txt,.json,text/plain,application/json"></div>`);
 async function sendSetup() {
   const f = new File([setupText(me())], 'needs-list-setup.txt', { type: 'text/plain' });
   if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Needs List setup' }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   DO.savesetup();
 }
 async function readSetup(file) {
-  let s, name; try { if (file.size > 2e6) throw 0; const x = JSON.parse(await file.text()); if (x?.app !== APP.id || x.kind !== 'setup' || !Array.isArray(x.setup?.lists)) throw 0; s = okSetup(x.setup); name = okName(x.name, 20); } catch { return toast2('That isn\'t a Needs List setup file.'); }
+  let s; try { if (file.size > 2e6) throw 0; const x = JSON.parse(await file.text()); if (x?.app !== APP.id || x.kind !== 'setup' || !Array.isArray(x.setup?.lists)) throw 0; s = okSetup(x.setup); } catch { return toast2('That isn\'t a Needs List setup file.'); }
   const p = me(), sum = `${plural(s.lists.length, 'list')} and ${plural(s.outings.length, 'outing')}`;
-  open('Use this setup?', `<form><p>It has ${sum}.</p>${many() ? '' : '<p>It takes the place of the lists and week you have now.</p>'}<fieldset ${many() ? '' : 'hidden'}><legend>Who is it for?</legend><div class="choices wide"><label><input type="radio" name="to" value="me" checked>${esc(p.name)}, instead of what's there now</label><label><input type="radio" name="to" value="new">Someone new on this phone</label></div></fieldset><div ${many() ? '' : 'hidden'}><label for="name">Name, if it's someone new</label><input id="name" name="name" maxlength="20" autocomplete="off"></div><p class="error" role="alert"></p><button class="btn main big" type="submit">Use it</button></form>`, f => {
+  open('Use this setup?', `<form><p>It has ${sum}.</p>${many() ? '' : '<p>It takes the place of the lists and week you have now.</p>'}<fieldset ${many() ? '' : 'hidden'}><legend>Who is it for?</legend><div class="choices wide"><label><input type="radio" name="to" value="me" checked>${esc(p.name)}, instead of what's there now</label><label><input type="radio" name="to" value="new">Someone new on this phone</label></div></fieldset><div ${many() ? '' : 'hidden'}><label for="name">Name, if it's someone new</label><input id="name" name="name" maxlength="20" autocomplete="off"></div><p class="error" role="alert"></p><button data-safe class="btn main big" type="submit">Use it</button></form>`, f => {
     if (f.get('to') === 'new') { const n = okName(f.get('name'), 20); if (!n) throw 'Type their name.'; if (D.people.some(x => same(x.name) === same(n))) throw `${n} is already here.`; const x = okPerson({ ...s, id: newId(), name: n, hue: Object.keys(HUES).find(h => !D.people.some(q => q.hue === h)) }); D.people.push(x); D.me = x.id; }
     else Object.assign(p, s, { days: {} });
     viewing = ''; save(); tab = 'today'; close(); draw('h1'); toast('The setup is ready.');
@@ -439,15 +454,16 @@ const SET = {
   text: { icon: 'pen', name: 'Text', now: () => TEXTS[D.settings.text], html: () => textPick('set-') },
   sound: { icon: 'note', name: 'Sound and motion', now: () => D.settings.sound ? 'Sound on' : 'Sound off', html: () => check('sound', 'Sound', 'A click for each check and a ding when a list is done.') + check('calm', 'Less movement', 'No confetti or sliding.') },
   time: { icon: 'clock', name: 'Leaving', now: () => D.settings.warn ? 'Heads-up on' : 'Heads-up off', html: () => `${check('warn', 'Give me a heads-up', 'A soft ding 15 and 5 minutes before it\'s time to leave, while the app is open.')}<div><label for="lead2">Start the countdown bar</label>${picks('lead2', 'lead2', { 15: '15 minutes before', 30: '30 minutes before', 45: '45 minutes before', 60: '1 hour before', 90: '1 hour 30 minutes before' }, D.settings.lead)}</div>` },
-  weather: { icon: 'cloud', name: 'Weather', now: () => D.settings.weather ? skyText(today()) || 'On' : 'Off', html: () => { const t = me().temps, n = (k, l) => `<div><label for="t-${k}">${l}</label><input id="t-${k}" data-temp="${k}" type="number" inputmode="numeric" min="-40" max="120" value="${t[k]}"></div>`; return `${check('weather', 'Use the weather', 'Shows only the clothes the day calls for. It uses how the day feels between 7 AM and 9 PM.')}<p id="sky" role="status">${esc(skySay || skyText(today()))}</p><fieldset><legend>${many() ? esc(me().name) + '\'s temperatures' : 'Temperatures'}, in °F</legend><div class="three">${n('warm', 'Shorts from')}${n('cool', 'Sweater under')}${n('cold', 'Gloves under')}</div></fieldset>${WXTEXT}`; } },
+  weather: { icon: 'cloud', name: 'Weather', now: () => D.settings.weather ? skyText(today()) || 'On' : 'Off', html: () => { const t = me().temps, n = (k, l) => `<div><label for="t-${k}">${l}</label><input id="t-${k}" data-temp="${k}" type="number" inputmode="numeric" min="-40" max="120" value="${t[k]}"></div>`; return `${check('weather', 'Use the weather', 'Shows only the clothes the day calls for. It uses how the day feels between 7 AM and 9 PM.')}<p id="sky" role="status">${esc(skySay || skyText(today()))}</p><fieldset><legend>${many() ? esc(me().name) + '\'s temperatures' : 'Temperatures'}, in °F</legend><div class="three" data-saved>${n('warm', 'Shorts from')}${n('cool', 'Sweater under')}${n('cold', 'Gloves under')}</div></fieldset>${WXTEXT}`; } },
   day: { icon: 'moon', name: 'New day', now: () => clock(two(D.settings.reset) + ':00'), html: () => `<div><label for="reset">Clear the checks at</label>${picks('reset', 'reset', Object.fromEntries(Array.from({ length: 9 }, (_, i) => [i, clock(two(i) + ':00')])), D.settings.reset)}</div><p class="soft">Things to bring home stay until you check them off.</p>` },
   people: { icon: 'people', get name() { return many() ? 'People' : 'Name and color'; }, now: () => many() ? plural(D.people.length, 'person', 'people') : esc(me().name), html: () => '' },
   ex: { icon: 'list', name: 'Examples', now: () => '', html: () => '' },
   setup: { icon: 'share', name: 'Send a setup', now: () => '', html: () => '' },
   tour: { icon: 'play', name: 'Setup and walkthroughs', now: () => '', html: () => `<div class="lines">${line('gear', 'Setup wizard', 'wizard')}${Object.keys(TOURS).map(k => line('play', TOURS[k].name, 'tour', k)).join('')}</div>` },
-  back: { icon: 'phone', name: 'Backup and erase', now: () => '', html: () => `<p>Your lists are only on this phone. Save a backup now and then, or to move to a new phone.</p><button class="btn" data-do="backup">Save a backup file</button><div><label for="restore">Restore from a backup file</label><input type="file" id="restore" accept=".json,application/json"></div><h3>Start over</h3><p>Removes every list and setting from this phone.</p><button class="btn danger" data-do="erase">Erase everything</button>` }
+  back: { icon: 'phone', name: 'Backup and erase', now: () => '', html: () => `<p>Your lists are only on this phone. Save a backup now and then, or to move to a new phone.</p><button data-safe class="btn" data-do="backup">Save a backup file</button><div><label for="restore">Restore from a backup file</label><input type="file" id="restore" accept=".json,application/json"></div><h3>Start over</h3><p>Removes every list and setting from this phone.</p><button data-safe class="btn danger" data-do="erase">Erase everything</button>` }
 };
-const setSheet = k => k === 'people' ? many() ? peopleSheet() : personSheet(D.me) : k === 'ex' ? exampleSheet() : k === 'setup' ? setupSheet() : open(SET[k].name, SET[k].html(), null, 'Done');
+const setSheet = k => k === 'people' ? many() ? peopleSheet() : personSheet(D.me) : k === 'ex' ? exampleSheet() : k === 'setup' ? setupSheet() : plainSet(k);
+const plainSet = k => { open(SET[k].name, SET[k].html(), null, 'Done'); sheet.dataset.what = 'Settings, ' + SET[k].name; if (k !== 'weather') allSafe(); };
 const moreSheet = () => open('More', `<div class="lines">${line('gear', 'Settings', 'tab', 'settings')}${many() ? line('people', 'People', 'people') : ''}${line('share', 'Send a setup', 'setupsheet')}${line('play', 'Walkthrough', 'tour', 'all')}${line('news', 'What\'s new', 'news', '', 'Version ' + VERSION)}${line('share', 'Share this app', 'share')}${installed() ? '' : line('phone', 'Put it on your phone', 'setup')}${line('feedback', 'Feedback and rating', 'feedback')}${Vote.mark(line('feedback', 'Vote on ideas', 'vote'))}${line('apps', 'More of our apps', 'apps')}${line('info', 'About this app', 'credits')}</div>`);
 
 /* ---------- Sounds and confetti ---------- */
@@ -462,7 +478,7 @@ function party() {
   for (let i = 0; i < 36; i++) { const d = document.createElement('i'); d.style.left = Math.random() * 100 + '%'; d.style.animationDelay = Math.random() * .7 + 's'; d.style.background = c.length > 2 ? c[i % c.length] : ['#e0a526', '#1f7a3d', c[0], '#d9583b'][i % 4]; p.append(d); }
 }
 // Every 10 seconds: move the countdown, give a heads-up, and start a new day at 4 AM.
-let shownDay = today(), warned = new Set();
+let shownDay = today(); const warned = new Set();
 function beat() {
   if (shownDay !== today()) { shownDay = today(); viewing = ''; skips = new Set(); clearOld(); if (sheet.open && (openCard || $('.stp', sheet) || $('#ticks'))) close(); if (!tour.open) draw(); checkSky(); return; }
   const p = me(); if (!p || document.hidden) return; let near = false;
@@ -475,10 +491,17 @@ function beat() {
 setInterval(beat, 10000);
 
 /* ---------- Sheets ---------- */
+// A picture for feedback covers every word and photo, except parts marked data-safe. Mark only words the app wrote itself, never anything people type.
+// SAFE: pop-ups with nothing personal in them. PLAIN: only the title is safe to show.
+const SAFE = new Set(['More', 'Help', 'What\'s new', 'About this app', 'Put it on your phone', 'Share this app', 'Erase everything?', 'Packed for tomorrow', 'Everything is packed', 'All set']);
+const PLAIN = new Set(['Vote on ideas', 'Huzzah! Ready to go', 'Wait, check these first', 'Reminders', 'Add lists', 'Make a list', 'Add an outing', 'Add a place', 'Examples', 'Who\'s getting ready?', 'Send a setup', 'Use this setup?', 'Add a person', 'Restore this backup?', 'Clear the example places?', 'Clear all the examples?']);
+const allSafe = () => sheet.setAttribute('data-safe', '');
+// For a pop-up whose title is something a person typed. A list called Help would otherwise look like the app's own Help.
+const personal = what => { sheet.removeAttribute('data-safe'); $('#sheet-title').removeAttribute('data-safe'); sheet.dataset.what = what; };
 let submit = null, onClose = null;
 function open(t, html, onSubmit, closeText = 'Close', size = '') {
-  hush(); onClose = null; openCard = ''; sheet.className = size;
-  sheet.innerHTML = `<div class="shead"><h2 id="sheet-title" tabindex="-1">${esc(t)}</h2>${speakBtn()}</div>${html}<div class="foot">${closeText ? `<button class="btn" type="button" data-do="close">${closeText}</button>` : ''}</div>`;
+  hush(); onClose = null; openCard = ''; sheet.className = size; sheet.toggleAttribute('data-safe', SAFE.has(t)); sheet.dataset.what = SAFE.has(t) || PLAIN.has(t) ? t : 'Editing';
+  sheet.innerHTML = `<div class="shead"><h2 id="sheet-title" tabindex="-1" ${PLAIN.has(t) ? 'data-safe' : ''}>${esc(t)}</h2>${speakBtn()}${talkBtn()}</div>${html}<div class="foot" data-safe>${closeText ? `<button data-safe class="btn" type="button" data-do="close">${closeText}</button>` : ''}</div>`;
   const form = sheet.querySelector('form'), main = form?.querySelector('.btn.big[type=submit]') || sheet.querySelector(':scope > .btn[data-foot]');
   if (main) { if (form?.contains(main)) { form.id ||= 'sheetform'; main.setAttribute('form', form.id); } main.classList.remove('big'); sheet.querySelector('.foot').append(main); }
   submit = onSubmit || null;
@@ -490,10 +513,11 @@ Vote.host({ open: (t, html) => open(t, html), toast });
 let lastTap = null;
 sheet.addEventListener('close', () => { if (sheet.open) return; /* already showing the next thing */ hush(); openCard = ''; sheet.innerHTML = ''; submit = null; const f = onClose; onClose = null; f?.();
   if (lastTap && !tour.open && !sheet.open) (app.querySelector(lastTap) || app.querySelector('h1'))?.focus({ preventScroll: true }); });
-const ask = (t, text, yes, go, cls = 'main', no = 'Go back') => open(t.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), `<form><p>${text}</p><button class="btn ${cls} big" type="submit">${yes}</button></form>`, () => { close(); go(); }, no);
+const ask = (t, text, yes, go, cls = 'main', no = 'Go back') => open(t.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), `<form><p>${text}</p><button data-safe class="btn ${cls} big" type="submit">${yes}</button></form>`, () => { close(); go(); }, no);
 
 /* ---------- Read aloud, with the phone's own voices ---------- */
 const voice = window.speechSynthesis; let reading = 0;
+const talkBtn = () => `<button class="speak" type="button" data-do="feedback" aria-label="Feedback">${icon('feedback')}</button>`;
 const speakBtn = () => voice ? `<button class="speak" type="button" data-do="aloud" aria-label="Read this aloud">${icon('aloud')}</button>` : '';
 function hush() { reading++; try { voice?.cancel(); } catch { /* nothing to stop */ } document.querySelectorAll('.now-reading').forEach(x => x.classList.remove('now-reading')); const b = $('.speak.on'); if (b) { b.classList.remove('on'); b.innerHTML = icon('aloud'); b.setAttribute('aria-label', 'Read this aloud'); } }
 function aloud(b) {
@@ -513,21 +537,22 @@ function aloud(b) {
 let wiz = 0;
 function wizard(n = 0) {
   wiz = n;
-  const s = D.settings, end = 5, p = me(), bar = `<p class="soft small">Step ${n + 1} of ${end + 1}${n ? ' <button class="link inline wback" type="button" data-do="wizback">Back</button>' : ''}</p><progress max="${end + 1}" value="${n + 1}" aria-hidden="true"></progress>`;
+  const end = 5, p = me(), bar = `<p class="soft small">Step ${n + 1} of ${end + 1}${n ? ' <button class="link inline wback" type="button" data-do="wizback">Back</button>' : ''}</p><progress max="${end + 1}" value="${n + 1}" aria-hidden="true"></progress>`;
   const P = [
     ['Welcome to Needs List', '<p>It keeps track of what you need each day, so you don\'t have to hold it all in your head.</p><ul class="tips"><li>See only what today calls for.</li><li>Check things off. They clear by themselves overnight.</li><li>Do one last check right before you leave.</li></ul>', 'Set it up'],
     ['What\'s your name?', `<div><label for="name">Name</label><input id="name" name="name" maxlength="20" autocomplete="off" value="${esc(p && !D.seen.auto ? p.name : '')}" required></div>${huePick(p?.hue || 'blue')}`, 'Next'],
     ['Pick your lists', `<p>The ones with color are on. Tap to change them. You can edit what's on each one later.</p><fieldset><legend class="sr">Ready-made lists</legend>${chips('k', READY.map(r => [r.key, r.name]), READY.filter(r => p && readyIn(p, r)).map(r => r.key))}</fieldset><button class="link" type="button" data-do="clearchips">Clear all of them</button>`, 'Next'],
-    ['Where do you go?', p ? `<p>${p.outings.length ? examplePlaces(p).length ? 'These come with the app as examples. Keep them, edit them, or take them off.' : 'Your places so far.' : 'No places yet. Add one now, or later in Lists.'}</p>${p.outings.length ? `<ul class="ledger rows">${p.outings.map(o => `<li><div class="who"><h3>${esc(o.name)}</h3><p>${[placeDays(p, o), esc(placeExtras(p, o))].filter(Boolean).join('<br>') || 'No days yet'}</p></div><button class="btn" type="button" data-do="place" data-from="wiz" data-id="${o.id}" aria-label="Edit ${esc(o.name)}">Edit</button><button class="dots" type="button" data-do="delplace" data-id="${o.id}" aria-label="Remove ${esc(o.name)}">${icon('trash')}</button></li>`).join('')}</ul>` : ''}<button class="btn" type="button" data-do="place" data-from="wiz">${p.outings.length ? 'Add another place' : 'Add a place'}</button><div class="pair">${p.outings.length ? '<button class="link" type="button" data-do="clearplaces">Clear all the places</button>' : ''}${missing(p) ? '<button class="link" type="button" data-do="putback">Put the examples back</button>' : ''}</div>` : '', 'Next'],
+    ['Where do you go?', p ? `<p>${p.outings.length ? examplePlaces(p).length ? 'These come with the app as examples. Keep them, edit them, or take them off.' : 'Your places so far.' : 'No places yet. Add one now, or later in Lists.'}</p>${p.outings.length ? `<ul class="ledger rows">${p.outings.map(o => `<li><div class="who"><h3>${esc(o.name)}</h3><p>${[placeDays(p, o), esc(placeExtras(p, o))].filter(Boolean).join('<br>') || 'No days yet'}</p></div><button data-safe class="btn" type="button" data-do="place" data-from="wiz" data-id="${o.id}" aria-label="Edit ${esc(o.name)}">Edit</button><button class="dots" type="button" data-do="delplace" data-id="${o.id}" aria-label="Remove ${esc(o.name)}">${icon('trash')}</button></li>`).join('')}</ul>` : ''}<button data-safe class="btn" type="button" data-do="place" data-from="wiz">${p.outings.length ? 'Add another place' : 'Add a place'}</button><div class="pair">${p.outings.length ? '<button class="link" type="button" data-do="clearplaces">Clear all the places</button>' : ''}${missing(p) ? '<button class="link" type="button" data-do="putback">Put the examples back</button>' : ''}</div>` : '', 'Next'],
     ['Weather', `<p>The app can show a sweater, gloves or an umbrella only when the day calls for them.</p>${check('weather', 'Use the weather', '')}<p id="sky" role="status"></p>${WXTEXT}`, 'Next'],
     ['Make it comfortable', `${themePick('set-')}${textPick('set-')}`, 'Finish']][n];
-  open(P[0], `${bar}<form>${P[1]}<p class="error" role="alert"></p><button class="btn main big" type="submit">${P[2]}</button></form>`, f => {
+  open(P[0], `${bar}<form>${P[1]}<p class="error" role="alert"></p><button data-safe class="btn main big" type="submit">${P[2]}</button></form>`, f => {
     if (n === 1) { const name = okName(f.get('name'), 20); if (!name) throw 'Type a name.'; if (D.people.some(x => x !== p && same(x.name) === same(name))) throw `${name} is already here.`; if (p) { p.name = name; p.hue = f.get('hue'); } else { const x = newPerson(name, f.get('hue'), []); addExamples(x); D.people.push(x); D.me = x.id; } D.seen.auto = false; }
     if (n === 2) { const k = f.getAll('k'); READY.forEach(r => { const l = readyIn(p, r), on = k.includes(r.key); if (l && !on) dropList(p, l.id); else if (!l && on) { const x = readyList(r.key); p.lists.push(x); if (x.when !== 'daily') p.outings.forEach(o => o.lists.push(x.id)); } }); }
     if (n === 3) D.seen.places = true;
     save(); if (n < end) return wizard(n + 1);
     close();
   }, n ? 'Finish later' : 'Skip setup');
+  sheet.removeAttribute('data-safe'); if ([0, 1, 5].includes(n)) allSafe(); sheet.dataset.what = 'Setup'; // the other steps show the person's lists, places or weather
   onClose = wizDone;
 }
 // Closing setup early keeps what was done so far. Someone who never saw the places is asked about the examples on Today.
@@ -579,7 +604,7 @@ function showTour() {
   const el = app.querySelector(s[0]) || app.querySelector('h1'); el.classList.add('spot');
   scrollTo(0, el.closest('nav, header') ? 0 : Math.max(0, el.getBoundingClientRect().top + scrollY - 90));
   tour.className = el.getBoundingClientRect().top > innerHeight * .45 ? 'up' : ''; // never cover what it's pointing at
-  tour.innerHTML = `<p class="soft small">${T.i + 1} of ${list.length}</p><progress max="${list.length}" value="${T.i + 1}" aria-hidden="true"></progress><h2 id="tour-title" tabindex="-1">${s[1]}</h2><p id="tour-text">${s[2]}</p><div class="row"><button class="btn main" data-do="tournext">${T.i === list.length - 1 ? 'Got it' : 'Next'}</button>${T.i ? '<button class="btn" data-do="tourback">Back</button>' : ''}${T.i < list.length - 1 ? '<button class="btn" data-do="tourend">Skip</button>' : ''}${speakBtn()}</div>`;
+  tour.innerHTML = `<p class="soft small">${T.i + 1} of ${list.length}</p><progress max="${list.length}" value="${T.i + 1}" aria-hidden="true"></progress><h2 id="tour-title" tabindex="-1">${s[1]}</h2><p id="tour-text">${s[2]}</p><div class="row"><button data-safe class="btn main" data-do="tournext">${T.i === list.length - 1 ? 'Got it' : 'Next'}</button>${T.i ? '<button data-safe class="btn" data-do="tourback">Back</button>' : ''}${T.i < list.length - 1 ? '<button data-safe class="btn" data-do="tourend">Skip</button>' : ''}${speakBtn()}${talkBtn()}</div>`;
   if (!tour.open) tour.showModal(); $('#tour-title').focus(); T.last = T.i === list.length - 1;
 }
 tour.addEventListener('close', () => { hush(); const whole = T?.k === 'all'; if (T) { D.seen[T.k] = true; save(); T = null; } document.querySelectorAll('.spot').forEach(e => e.classList.remove('spot')); if (whole) tourTab('today'); scrollTo(0, 0); app.querySelector('h1')?.focus({ preventScroll: true });
@@ -595,15 +620,17 @@ const HELP = {
   home: ['Bring home', ['Mark a thing <b>Bring it home</b> on its list, or type it under Extra things to bring home.', 'If you took it, it shows here when you tap <b>Leave</b>. It stays until you tap <b>Got it</b>, even after the checks clear.', '<b>Running low</b> is a list of what to restock.']],
   weather: ['Weather', ['Turn it on in Settings. It\'s off until you do.', 'It shows shorts, pants, a sweater, gloves or an umbrella only when the day calls for them. You can change the temperatures.', 'It uses how the day will feel between 7 AM and 9 PM. Look outside before you go.', 'With no weather, everything shows, with a note about when it\'s needed.']],
   people: ['Another phone', ['Each person puts the app on their own phone, with their own lists, week and checks.', '<b>Send a setup</b>, under More, copies your lists and week to another phone, so you don\'t have to type them again. Checks aren\'t shared.', 'Tap the round letter on Today to change your name or color.']],
-  settings: ['Settings', ['Tap a setting to open it. The words beside it show how it\'s set now.', '<b>Colors</b> has six themes, light and dark, and high contrast. <b>Text</b> has four sizes and three kinds of lettering.', 'The <b>letter A with sound waves</b> reads a screen aloud in your phone\'s own voice. Tap it again to stop.', '<b>Backup and erase</b> saves everything to a file. Clearing your browser\'s data erases what isn\'t backed up.']],
+  settings: ['Settings', ['Tap a setting to open it. The words beside it show how it\'s set now.', '<b>Colors</b> has six themes, light and dark, and high contrast. <b>System</b> follows your phone. <b>Text</b> has four sizes and three kinds of lettering.', 'The <b>letter A with sound waves</b> reads a screen aloud in your phone\'s own voice. Tap it again to stop.', '<b>Backup and erase</b> saves everything to a file. Clearing your browser\'s data erases what isn\'t backed up.']],
   vote: Vote.topic('Open <b>More</b>, then <b>Vote on ideas</b>.'),
-  privacy: ['Privacy', ['Names, lists and checks stay on this phone. There are no accounts, ads or tracking.', 'If you turn on the weather, your general area, rounded to about 7 miles, is sent to Open-Meteo. The app doesn\'t keep it.', 'If you add a reminder, the outing\'s name and time go to the calendar you choose.', 'If you send feedback, it includes your stars, your comment, the app\'s version and a random number that stays the same for this app on this phone. It doesn\'t include your name or email.', Vote.privacy]],
+  back: ['The Back button', ['Your phone\'s <b>Back</b> button closes what\'s open, or goes back one screen. If you typed something, it asks first. On Today, press it twice to leave.']],
+  feedback: ['Feedback', ['Tap the <b>speech bubble</b> on any screen or pop-up. It opens on top, so you don\'t lose your place.', 'It can say which screen you were on, and include a picture of it. Tap the picture to see all of it first. Words and photos are covered, and it goes only if you tick its box.']],
+  privacy: ['Privacy', ['Names, lists and checks stay on this phone. There are no accounts, ads or tracking.', 'If you turn on the weather, your general area, rounded to about 7 miles, is sent to Open-Meteo. The app doesn\'t keep it.', 'If you add a reminder, the outing\'s name and time go to the calendar you choose.', 'If you send feedback, it includes your stars, your comment, the app\'s version and a random number that stays the same for this app on this phone. It also says which screen you were on and your colors, text, weather, motion and sound settings, unless you untick that. A picture of the screen goes only if you tick its box, with words and photos covered. Feedback doesn\'t include your name or email.', Vote.privacy]],
   updates: ['Installing and updates', ['Open <b>More</b>, then <b>Put it on your phone</b>. It then works without a signal.', 'When there\'s an update, a message shows your version, the new one and the main change. It installs when you tap <b>Update now</b>, and your lists stay as they are.']]
 };
 function helpSheet() {
   const first = HELP[tab] ? tab : 'today', topics = [first, ...Object.keys(HELP).filter(x => x !== first)];
-  const list = topics.map((x, i) => `<details name="help"><summary>${HELP[x][0]}${i ? '' : ' (this screen)'}</summary><div class="in">${helpList(HELP[x][1])}${TOURS[x] ? `<button class="btn" data-do="tour" data-id="${x}">Walk me through it</button>` : ''}</div></details>`).join('');
-  open('Help', `<p class="soft">Version ${VERSION}</p><button class="btn main big" data-do="tour" data-id="all">Show me the walkthrough</button><label class="sr" for="hs">Search Help</label><input id="hs" type="search" autocomplete="off" placeholder="Search Help"><div id="hl">${list}</div><div class="menu" id="hm"><button class="btn" data-do="news">What's new</button><button class="btn" data-do="setup">Put it on your phone</button><button class="btn" data-do="feedback">Feedback</button><button class="btn" data-do="credits">About this app</button></div>`);
+  const list = topics.map((x, i) => `<details name="help"><summary>${HELP[x][0]}${i ? '' : ' (this screen)'}</summary><div class="in">${helpList(HELP[x][1])}${TOURS[x] ? `<button data-safe class="btn" data-do="tour" data-id="${x}">Walk me through it</button>` : ''}</div></details>`).join('');
+  open('Help', `<p class="soft">Version ${VERSION}</p><button data-safe class="btn main big" data-do="tour" data-id="all">Show me the walkthrough</button><label class="sr" for="hs">Search Help</label><input id="hs" type="search" autocomplete="off" placeholder="Search Help"><div id="hl">${list}</div><div class="menu" id="hm"><button data-safe class="btn" data-do="news">What's new</button><button data-safe class="btn" data-do="setup">Put it on your phone</button><button data-safe class="btn" data-do="feedback">Feedback</button><button data-safe class="btn" data-do="credits">About this app</button></div>`);
   const plain = t => t.replace(/<[^>]+>/g, '').toLowerCase();
   $('#hs').oninput = e => {
     const q = same(e.target.value); $('#hm').hidden = !!q; if (!q) { $('#hl').innerHTML = list; return; }
@@ -613,31 +640,55 @@ function helpSheet() {
 }
 const helpList = l => `<ul class="tips">${l.map(t => `<li>${t}</li>`).join('')}</ul>`;
 const creditsSheet = () => open('About this app', `<p style="font-size:1.15rem"><b>Made by Jim Perry and Claude.</b></p><dl class="facts"><div><dt>Jim Perry</dt><dd>The idea, the decisions and the testing</dd></div><div><dt>Claude</dt><dd>The design, code and writing. Claude is an AI made by Anthropic.</dd></div></dl>
-  <p class="small">With thanks to <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> for weather data, shared under CC BY 4.0, and the makers of the Atkinson Hyperlegible and Lexend fonts. Read aloud icon by Microsoft, from Fluent System Icons.</p>${APP.more ? `<p><a class="btn" href="${esc(APP.more)}" target="_blank" rel="noopener">See all our apps</a></p>` : ''}<p class="soft small">Needs List, version ${VERSION}</p>`);
+  <p class="small">With thanks to <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> for weather data, shared under CC BY 4.0, and the makers of the Atkinson Hyperlegible and Lexend fonts. Read aloud icon by Microsoft, from Fluent System Icons.</p>${APP.more ? `<p><a data-safe class="btn" href="${esc(APP.more)}" target="_blank" rel="noopener">See all our apps</a></p>` : ''}<p class="soft small">Needs List, version ${VERSION}</p>`);
 
 /* ---------- Feedback and ratings: kept on the phone until they have been received ---------- */
 const phoneId = () => { let p = store.get('phone'); if (!p) store.set('phone', p = newId()); return p; };
 const WORDS5 = ['', 'Not good', 'Could be better', 'It’s okay', 'Good', 'Love it'];
-function feedbackSheet() {
-  const had = store.get('stars') || 0, waiting = (store.get('outbox') || []).length;
-  open('Feedback', `<form><fieldset class="stars"><legend>How do you like it?</legend>${[1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="stars" value="${n}" ${n === had ? 'checked' : ''}><span class="sr">${n} ${n === 1 ? 'star' : 'stars'}: ${WORDS5[n]}</span>${icon('star')}</label>`).join('')}<output>${had ? WORDS5[had] : 'Tap a star'}</output></fieldset>
-    <fieldset><legend>What would you like to tell us?</legend>${seg('kind', { Idea: 'Idea', Problem: 'Problem', Question: 'Question', Comment: 'Comment' }, 'Idea')}</fieldset>
-    <label>Comment <span class="soft">(optional)</span><textarea name="comment" rows="4" maxlength="1000"></textarea></label>
-    <p class="error" role="alert"></p><p class="soft small">Sends your stars, comment, the app’s version and a random number for this phone. No name or email.${waiting ? ` ${waiting} waiting to be sent.` : ''}</p><button class="btn main big" type="submit">Send</button></form>`, async (d, f) => {
-    const stars = +d.get('stars') || 0, comment = d.get('comment').trim();
-    if (!comment && (!stars || stars === had)) throw stars ? 'Change your stars or add a comment.' : 'Tap a star or write a comment.';
-    const box = store.get('outbox') || []; box.push({ app: APP.id, id: newId(), phone: phoneId(), version: APP.version, stars: stars === had ? 0 : stars, kind: comment ? d.get('kind') : 'Rating', comment, admin: false });
-    if (!store.set('outbox', box.slice(-20))) throw 'This phone wouldn’t save it. Check that private browsing is off.';
-    if (stars) store.set('stars', stars);
-    Working.show('Sending…'); const left = await sendBox(); close(); Working.done(left ? 'Saved. It will be sent later, by itself.' : 'Sent. Thank you!');
-  }, 'Cancel');
-  const f = $('form', sheet); f.addEventListener('input', e => { if (e.target.name === 'stars') $('output', f).textContent = WORDS5[e.target.value]; });
+// It has a window of its own, on top of everything, so nothing half typed underneath is lost.
+const feed = $('#kfeed'), LEFT_OUT = '#update, #toast, #say, #kfeed, #leave, #backnote, .working, .sr';
+let about = '', shot = ''; // from the screen Feedback was opened on, and kept for Send another
+// Words about the app, never about the person: no names and nothing people typed.
+function whereText() {
+  const s = D.settings, at = tour.open ? 'Walkthrough' : sheet.open ? sheet.dataset.what : tab === 'today' && ahead() ? 'Tomorrow' : { week: 'Week', lists: 'Lists', home: 'Bring home', settings: 'Settings' }[tab] || 'Today';
+  return `Screen: ${at}. Theme: ${LOOKS[s.look][0]}, ${{ phone: 'System', light: 'Light', dark: 'Dark' }[s.mode]}${s.contrast ? ', high contrast' : ''}. Text: ${TEXTS[s.text]}, ${{ plain: 'Standard', atkinson: 'Atkinson', lexend: 'Lexend' }[s.font]}. Weather ${s.weather ? 'on' : 'off'}. Less movement ${s.calm ? 'on' : 'off'}. Sound ${s.sound ? 'on' : 'off'}.`;
 }
+function fillFeed(html, closeText, extra = '') {
+  feed.innerHTML = `<div class="shead"><h2 id="kfeed-title" tabindex="-1">Feedback</h2>${speakBtn()}</div>${html}<div class="foot"><button class="btn" type="button" data-do="feedclose">${closeText}</button>${extra}</div>`;
+  if (!feed.open) feed.showModal(); feed.scrollTop = 0; $('#kfeed-title').focus({ preventScroll: true });
+}
+function feedbackSheet() {
+  if (Working.on) return; hush();
+  if (!feed.open) { about = whereText(); shot = Snapshot.take(LEFT_OUT) ? Snapshot.data() : ''; }
+  const had = store.get('stars') || 0, waiting = (store.get('outbox') || []).length;
+  fillFeed(`<form id="fb"><fieldset class="stars"><legend>How do you like it?</legend>${[1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="stars" value="${n}" ${n === had ? 'checked' : ''}><span class="sr">${n} ${n === 1 ? 'star' : 'stars'}: ${WORDS5[n]}</span>${icon('star')}</label>`).join('')}<output>${had ? WORDS5[had] : 'Tap a star'}</output></fieldset>
+    <fieldset><legend>What would you like to tell us?</legend>${seg('kind', { Idea: 'Idea', Problem: 'Problem', Question: 'Question', Comment: 'Comment' }, 'Idea')}</fieldset>
+    <label>Comment <span class="soft">(optional)</span><textarea name="comment" rows="3" maxlength="1000"></textarea></label>
+    <label class="check"><input type="checkbox" name="about" checked><span>Include where I was in the app<span class="hint">${esc(about)}</span></span></label>
+    ${shot ? `<div class="snapped"><label class="check"><input type="checkbox" name="picture"><span>Add this picture of the screen<span class="hint">Tap the picture to see all of it. Words and photos are covered.</span></span></label><button class="peek" type="button" aria-label="Show the whole picture" aria-expanded="false"><img src="${shot}" alt="The screen you were on"></button></div><p class="soft small">Add the picture only if it helps show what you’re telling us about.</p>` : ''}
+    <p class="error" role="alert"></p><p class="soft small">Sends your stars, comment, the app’s version and a random number for this phone. No name or email.${waiting ? ` ${waiting} waiting to be sent.` : ''}</p></form>`, 'Cancel', '<button class="btn main" type="submit" form="fb">Send</button>');
+  const peek = $('.peek', feed); peek?.addEventListener('click', () => { const big = peek.classList.toggle('big'); feed.scrollTop = 0; peek.setAttribute('aria-expanded', big); peek.setAttribute('aria-label', big ? 'Make the picture small again' : 'Show the whole picture'); });
+}
+feed.addEventListener('close', () => { if (!feed.open) { hush(); feed.innerHTML = ''; } });
+feed.addEventListener('input', e => { if (e.target.name === 'stars') $('output', feed).textContent = WORDS5[e.target.value]; });
+feed.addEventListener('submit', async e => {
+  e.preventDefault(); e.stopPropagation(); // the listener for the other forms isn't for this one
+  const d = new FormData(e.target), tell = t => { const p = $('.error', feed); p.textContent = t; p.scrollIntoView({ block: 'nearest' }); }, had = store.get('stars') || 0, stars = +d.get('stars') || 0, comment = d.get('comment').trim();
+  if (!comment && (!stars || stars === had)) return tell(stars ? 'Change your stars or add a comment.' : 'Tap a star or write a comment.');
+  const m = { app: APP.id, id: newId(), phone: phoneId(), version: APP.version, stars: stars === had ? 0 : stars, kind: comment ? d.get('kind') : 'Rating', comment, admin: false, ...(d.get('about') ? { details: about } : {}) };
+  const box = store.get('outbox') || [], keep = x => store.set('outbox', [...box, x].slice(-20)), wants = shot && d.get('picture'), whole = wants && keep({ ...m, picture: shot });
+  if (!whole && !keep(m)) return tell('This phone wouldn’t save it. Check that private browsing is off.'); // when space is low, the words are kept without the picture
+  if (stars) store.set('stars', stars);
+  Working.show('Sending…'); const left = await sendBox();
+  fillFeed('<p>Is there anything else you’d like to tell us?</p><button class="btn main big" type="button" data-do="feedback">Send another</button>', 'Done');
+  Working.done(left ? 'Saved. It will be sent later, by itself.' : wants && !whole ? 'Sent, but without the picture. This phone is low on space.' : 'Sent. Thank you!');
+});
 let sending = null;
 const sendBox = () => sending ||= (async () => {
   let box = store.get('outbox') || [];
   while (APP.inbox && box.length) {
-    let ok = false; try { const r = await fetch(APP.inbox, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(box[0]), signal: AbortSignal.timeout(20000) }); ok = (await r.json()).ok === true; } catch { /* no signal */ }
+    let ok = false, reply = null; try { const r = await fetch(APP.inbox, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(box[0]), signal: AbortSignal.timeout(20000) }); reply = await r.json(); ok = reply.ok === true; } catch { /* no signal */ }
+    if (!ok && box[0].picture && /too long/i.test(reply?.error || '')) { delete box[0].picture; store.set('outbox', box); continue; } // the words matter more than the picture
     if (!ok) break; const id = box[0].id; box = (store.get('outbox') || []).filter(m => m.id !== id); store.set('outbox', box);
   }
   return box.length;
@@ -651,7 +702,7 @@ function installHtml() {
   if (installed()) return '<p>It\'s already installed. You\'re using it now.</p>';
   const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
   const W = [['Android phone', ['Open this page in Chrome.', 'Tap the three dots at the top right.', 'Tap <b>Add to Home screen</b> or <b>Install app</b>.', 'Tap <b>Install</b>.'], android], ['iPhone or iPad', ['Open this page in Safari.', 'Tap the Share button, the square with an arrow pointing up.', 'Scroll down and tap <b>Add to Home Screen</b>.', 'Tap <b>Add</b>.'], ios], ['Computer', ['Open this page in Chrome or Edge.', 'Click the install icon at the right end of the address bar.', 'Click <b>Install</b>.'], !ios && !android]];
-  return `<p>It opens from its own icon and works without a signal.${ios ? ' Do this before you set up your lists, because the installed app keeps its own lists.' : ''}</p>${offerInstall ? '<button class="btn main big" data-do="install">Install now</button>' : ''}${W.sort((a, b) => b[2] - a[2]).map(w => `<h2>${w[0]}</h2><ol class="tips">${w[1].map(t => `<li>${t}</li>`).join('')}</ol>`).join('')}`;
+  return `<p>It opens from its own icon and works without a signal.${ios ? ' Do this before you set up your lists, because the installed app keeps its own lists.' : ''}</p>${offerInstall ? '<button data-safe class="btn main big" data-do="install">Install now</button>' : ''}${W.sort((a, b) => b[2] - a[2]).map(w => `<h2>${w[0]}</h2><ol class="tips">${w[1].map(t => `<li>${t}</li>`).join('')}</ol>`).join('')}`;
 }
 async function install() { const o = offerInstall; if (!o) return; offerInstall = null; o.prompt(); try { await o.userChoice; } catch { /* closed */ } draw('h1'); }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); offerInstall = e; });
@@ -661,7 +712,7 @@ async function send(t, text) {
   if (navigator.share) { try { await navigator.share({ title: t, text, url: APP.url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(text + ' ' + APP.url); toast('Copied. Paste it into a message.'); } catch { toast(APP.url); }
 }
-const shareSheet = () => open('Share this app', '<img class="qr" src="qr.svg" alt="QR code that opens Needs List" width="230" height="230"><p class="center">Someone nearby can point their camera at this. Your lists aren\'t shared.</p><button class="btn main big" data-foot data-do="sharelink">Send the link</button>');
+const shareSheet = () => open('Share this app', '<img class="qr" src="qr.svg" alt="QR code that opens Needs List" width="230" height="230"><p class="center">Someone nearby can point their camera at this. Your lists aren\'t shared.</p><button data-safe class="btn main big" data-foot data-do="sharelink">Send the link</button>');
 function backup() { saveFile(JSON.stringify({ app: APP.id, version: VERSION, data: D }), `needs-list-backup-${iso()}.json`, 'application/json'); toast('Backup saved to your downloads.'); }
 async function restore(file) {
   try {
@@ -680,7 +731,7 @@ const DO = {
   wxon: () => { D.seen.wx = true; D.settings.weather = true; later('h1'); checkSky(true); }, wxoff: () => { D.seen.wx = true; later('h1'); toast('You can turn it on later in Settings.'); },
   card: b => cardSheet(b.dataset.id), all: b => { allOf(b.dataset.id); app.querySelector(`[data-do=all][data-id="${CSS.escape(b.dataset.id)}"]`)?.focus({ preventScroll: true }); },
   tick: b => { const k = b.dataset.id, f = findItem(k); if (!f) return close(); mark(k, state(me(), view(), k) ? 0 : 1); refresh(); $(`[data-do=tick][data-id="${CSS.escape(k)}"]`, sheet)?.focus({ preventScroll: true }); if (state(me(), view(), k)) after(f.c); else draw(); },
-  itemday: b => { const { c, i } = findItem(b.dataset.id), s = state(me(), view(), i.k), low = me().low.some(x => same(x.name) === same(i.name)); open(i.name, `<div class="lines">${s === 2 ? line('undo', 'It\'s needed after all', 'need', i.k) : line('check', 'Not needed today', 'notneed', i.k)}${line('low', low ? 'Not running low' : 'Running low', 'lowitem', i.k)}${i.list ? line('pen', 'Edit this list', 'list', i.list) : ''}</div>`, null, null); $('.foot', sheet).innerHTML = `<button class="btn" type="button" data-do="card" data-id="${c.key}">Go back</button>`; },
+  itemday: b => { const { c, i } = findItem(b.dataset.id), s = state(me(), view(), i.k), low = me().low.some(x => same(x.name) === same(i.name)); open(i.name, `<div class="lines">${s === 2 ? line('undo', 'It\'s needed after all', 'need', i.k) : line('check', 'Not needed today', 'notneed', i.k)}${line('low', low ? 'Not running low' : 'Running low', 'lowitem', i.k)}${i.list ? line('pen', 'Edit this list', 'list', i.list) : ''}</div>`, null, null); personal('One thing on a card'); $('.foot', sheet).innerHTML = `<button data-safe class="btn" type="button" data-do="card" data-id="${c.key}">Go back</button>`; },
   notneed: b => { const { c } = findItem(b.dataset.id); mark(b.dataset.id, 2); cardSheet(c.key); after(c); }, need: b => { const { c } = findItem(b.dataset.id); mark(b.dataset.id, 0); draw(); cardSheet(c.key); },
   lowitem: b => { const { c, i } = findItem(b.dataset.id), p = me(), had = p.low.some(x => same(x.name) === same(i.name)); if (had) p.low = p.low.filter(x => same(x.name) !== same(i.name)); else p.low.push({ id: newId(), name: i.name, from: c.name, on: today() }); save(); draw(); cardSheet(c.key); toast(had ? i.name + ' is off the Running low list.' : i.name + ' is on the Running low list.'); },
   oneby: oneBy, onedone: b => oneNext(b.dataset.id, 1, b.dataset.card), onenot: b => oneNext(b.dataset.id, 2, b.dataset.card), oneskip: b => { skips.add(b.dataset.id); oneBy(); },
@@ -705,7 +756,7 @@ const DO = {
   people: peopleSheet, person: b => personSheet(b.dataset.id), switch: b => { D.me = b.dataset.id; viewing = ''; skips = new Set(); close(); later('h1'); say(me().name); },
   delperson: b => { const p = D.people.find(x => x.id === b.dataset.id); ask(`Remove ${esc(p.name)}?`, 'Their lists, week and checks go away. This can\'t be undone unless you saved a backup.', 'Remove', () => { D.people = D.people.filter(x => x !== p); if (D.me === p.id) D.me = D.people[0].id; later('h1'); }, 'danger'); },
   setupsheet: setupSheet, sendsetup: sendSetup, savesetup: () => { saveFile(setupText(me()), 'needs-list-setup.txt', 'text/plain'); toast('Saved to your downloads.'); },
-  help: helpSheet, news: () => newsSheet(), setup: installSheet, credits: creditsSheet, apps: () => { const a = document.createElement('a'); a.href = APP.more; a.target = '_blank'; a.rel = 'noopener'; a.click(); }, feedback: feedbackSheet, vote: () => Vote.show(), share: shareSheet, sharelink: () => send('Needs List', 'What do I need today? This keeps track:'),
+  help: helpSheet, news: () => newsSheet(), setup: installSheet, credits: creditsSheet, apps: () => { const a = document.createElement('a'); a.href = APP.more; a.target = '_blank'; a.rel = 'noopener'; a.click(); }, feedback: feedbackSheet, feedclose: () => feed.close(), vote: () => Vote.show(), share: shareSheet, sharelink: () => send('Needs List', 'What do I need today? This keeps track:'),
   moresheet: moreSheet, set: b => setSheet(b.dataset.id),
   tour: b => startTour(b.dataset.id), tournext: () => { if (T.last) tour.close(); else { T.i++; showTour(); } }, tourback: () => { T.i--; showTour(); }, tourend: () => tour.close(),
   aloud, install,
@@ -739,7 +790,7 @@ document.addEventListener('change', e => {
   else if (t.id === 'setupfile' && t.files[0]) { readSetup(t.files[0]); t.value = ''; }
   else if (t.id === 'restore' && t.files[0]) { restore(t.files[0]); t.value = ''; }
 });
-document.addEventListener('input', e => { if (e.target.id !== 'seek') return; seek = e.target.value; const at = e.target.selectionStart; draw('#seek'); try { $('#seek').setSelectionRange(at, at); } catch { /* fine */ } });
+document.addEventListener('input', e => { const k = e.target.dataset.temp, n = Math.round(+e.target.value); if (k && e.target.value !== '' && n >= -40 && n <= 120) { me().temps[k] = n; save(); } if (e.target.id !== 'seek') return; seek = e.target.value; const at = e.target.selectionStart; draw('#seek'); try { $('#seek').setSelectionRange(at, at); } catch { /* fine */ } });
 // Another tab changed something, or the app was left open overnight.
 addEventListener('storage', e => { if (e.key === APP.id + '.data' && !sheet.open) { D = read(); draw(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; beat(); checkSky(); if (!sheet.open && !tour.open) draw(); checkUpdate(); });
@@ -751,15 +802,15 @@ const newer = (a, b) => { const x = String(a).split('.'), y = String(b).split('.
 const notesHtml = (list, from) => list.map(n => `<details ${n === list[0] || (from && newer(n.version, from)) ? 'open' : ''}><summary>Version ${esc(n.version)}, ${esc(n.date)}${from && newer(n.version, from) ? ' <span class="tag soon">New</span>' : ''}</summary><div class="in">${helpList(n.items.map(esc))}</div></details>`).join('');
 function newsSheet() {
   const next = waiting ? waiting.notes.filter(n => newer(n.version, VERSION)) : [];
-  open('What\'s new', `<p>You have version ${VERSION}.</p>${waiting ? `<h3>Ready to install</h3><div>${notesHtml(next, VERSION)}</div><h3>Already installed</h3>` : ''}<div>${notesHtml(APP.notes, cameFrom)}</div><button class="btn main big" data-foot data-do="${waiting ? 'update' : 'checkupdate'}">${waiting ? 'Update now' : 'Check for updates'}</button>`);
+  open('What\'s new', `<p>You have version ${VERSION}.</p>${waiting ? `<h3>Ready to install</h3><div>${notesHtml(next, VERSION)}</div><h3>Already installed</h3>` : ''}<div>${notesHtml(APP.notes, cameFrom)}</div><button data-safe class="btn main big" data-foot data-do="${waiting ? 'update' : 'checkupdate'}">${waiting ? 'Update now' : 'Check for updates'}</button>`);
 }
-const banner = (html, btns) => { $('#update').innerHTML = `<p>${html}</p><div class="row">${btns}<button class="btn" data-do="news">What's new</button><button class="btn" data-do="later">${waiting ? 'Later' : 'OK'}</button></div>`; };
+const banner = (html, btns) => { $('#update').innerHTML = `<p>${html}</p><div class="row">${btns}<button data-safe class="btn" data-do="news">What's new</button><button data-safe class="btn" data-do="later">${waiting ? 'Later' : 'OK'}</button></div>`; };
 async function offerUpdate() {
   const w = reg?.waiting; if (!w || !SW.controller || waiting?.w === w) return;
   const about = await new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = e => ok(e.data); w.postMessage('about', [c.port2]); setTimeout(() => ok(null), 3000); });
   if (!about) return; if (about.version === VERSION) { w.postMessage('update'); return; }
   waiting = { w, version: about.version, notes: about.notes || [] };
-  banner(`<b>Update ready: ${VERSION} to ${esc(about.version)}</b><br>${esc(waiting.notes[0]?.main || 'Small fixes.')}`, '<button class="btn" data-do="update">Update now</button>');
+  banner(`<b>Update ready: ${VERSION} to ${esc(about.version)}</b><br>${esc(waiting.notes[0]?.main || 'Small fixes.')}`, '<button data-safe class="btn" data-do="update">Update now</button>');
 }
 async function startUpdates() {
   const last = store.get('version'); if (last && newer(VERSION, last)) { cameFrom = last; banner(`<b>Updated to version ${VERSION}</b>`, ''); }
@@ -787,5 +838,6 @@ navigator.storage?.persist?.().catch(() => {});
 clearOld(); draw(); startUpdates();
 if (!D.seen.wizard || !D.people.length) wizard(0); else maybeTour();
 checkSky(); beat();
-if (location.hash) try { history.replaceState(null, '', location.pathname); } catch { /* fine */ }
+if (location.hash) try { history.replaceState(history.state, '', location.pathname); } catch { /* fine */ }
+Back.start({ back: goBack, depth });
 })();

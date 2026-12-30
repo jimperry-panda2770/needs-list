@@ -54,10 +54,11 @@ const test = base.test.extend({
 
 const saved = (page, key = `${APP.id}.data`) => page.evaluate(k => JSON.parse(localStorage.getItem(k)), key);
 const sheet = page => page.locator('#sheet');
+const feed = page => page.locator('#kfeed'); // Feedback has its own window, on top of any other
 const tab = (page, name) => page.getByRole('navigation', { name: 'Main menu' }).getByRole('button', { name }).click();
 const more = async (page, name) => { await tab(page, 'More'); await sheet(page).getByRole('button', { name }).click(); };
 const setting = async (page, name) => { await more(page, 'Settings'); await page.locator('main').getByRole('button', { name }).click(); };
 // Answers from outside services, made up here. Nothing in a test reaches the real ones.
 const answer = async (page, address, reply) => { const got = []; await page.context().route(`${address}**`, route => { got.push({ url: route.request().url(), body: route.request().postData() }); const r = reply(got.length); return r === 'offline' ? route.abort() : route.fulfill({ json: r, headers: { 'Access-Control-Allow-Origin': '*' } }); }); return got; };
 
-module.exports = { test, expect: base.expect, APP, ROOT, FOLDER, saved, sheet, tab, more, setting, answer };
+module.exports = { test, expect: base.expect, APP, ROOT, FOLDER, saved, sheet, feed, tab, more, setting, answer };
