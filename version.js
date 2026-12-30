@@ -3,13 +3,17 @@
 self.APP = {
   id: 'needs-list',
   name: 'Needs List',
-  version: '1.1.0',
+  version: '1.1.1',
   url: 'https://jimperry-panda2770.github.io/needs-list/',
   // The address that receives feedback. It can only add feedback, never show it.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
   // The page that lists all the apps. The menu and About this app link to it.
   more: 'https://jimperry-panda2770.github.io/app-list/',
   notes: [
+    { version: '1.1.1', date: 'December 29, 2026', main: 'A damaged save is no longer lost without a word.', items: [
+      'If a save is ever damaged, a copy is put aside and a message tells you.',
+      'The feedback screen and Help now say that feedback includes a random number for your phone. It always did, and it isn’t your name or email.'
+    ] },
     { version: '1.1.0', date: 'December 26, 2026', main: 'A clear message shows while the app is working.', items: [
       'Checking the weather, sending feedback and checking for updates show a message until they’re finished.',
       'A message covers the screen until it’s finished, so an extra tap can’t do anything by mistake. Then it tells you what happened.'

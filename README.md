@@ -12,7 +12,7 @@ What do I need today? Daily lists for getting ready, made to help with executive
 
 ## Privacy
 
-Names, lists and checks stay on each phone. There are no accounts. The weather is off until someone turns it on, and sends only a general area, rounded to about 7 miles, to Open-Meteo. Adding a reminder sends the outing's name and time to the calendar the person chooses. Feedback sends stars, a comment and the app's version, never a name or email. Clearing the browser's data erases everything, so save a backup in Settings now and then.
+Names, lists and checks stay on each phone. There are no accounts. The weather is off until someone turns it on, and sends only a general area, rounded to about 7 miles, to Open-Meteo. Adding a reminder sends the outing's name and time to the calendar the person chooses. Feedback sends stars, a comment, the app's version and a random number for that phone, never a name or email. Clearing the browser's data erases everything, so save a backup in Settings now and then.
 
 Keep setup and backup files out of this repository. They hold people's names and schedules.
 
@@ -25,6 +25,7 @@ Raise `version` and add a note at the top of the list in `version.js`. Phones th
 - `index.html`, `styles.css`, `app.js`: the app
 - `version.js`: the version number, the What's new notes and the addresses the app uses
 - `starter.js`: the ready-made lists and example places
+- `saves.js`: warns when what was saved is damaged, and keeps a copy. The same in every app that has it
 - `sw.js`: opens the app without a signal and handles updates
 - `manifest.webmanifest`, the `icon-` files, `qr.svg`: installing and sharing
 

@@ -70,7 +70,7 @@ function tidy(x) {
   return d;
 }
 let canSave = true, D = read();
-function read() { try { localStorage.getItem('x'); } catch { canSave = false; } const x = store.get('data'); if (!x || typeof x !== 'object') return fresh(); try { return tidy(x); } catch { store.set('damaged', x); return fresh(); } }
+function read() { try { localStorage.getItem('x'); } catch { canSave = false; } const x = Saves.read(APP.id + '.data', undefined, APP.id + '.damaged'); if (!x) return fresh(); try { return tidy(x); } catch { store.set('damaged', x); return fresh(); } }
 function save() { canSave = store.set('data', D); }
 function applyLook() {
   const h = document.documentElement, s = D.settings;
@@ -595,7 +595,7 @@ const HELP = {
   weather: ['Weather', ['Turn it on in Settings. It\'s off until you do.', 'It shows shorts, pants, a sweater, gloves or an umbrella only when the day calls for them. You can change the temperatures.', 'It uses how the day will feel between 7 AM and 9 PM. Look outside before you go.', 'With no weather, everything shows, with a note about when it\'s needed.']],
   people: ['Another phone', ['Each person puts the app on their own phone, with their own lists, week and checks.', '<b>Send a setup</b>, under More, copies your lists and week to another phone, so you don\'t have to type them again. Checks aren\'t shared.', 'Tap the round letter on Today to change your name or color.']],
   settings: ['Settings', ['Tap a setting to open it. The words beside it show how it\'s set now.', '<b>Colors</b> has six themes, light and dark, and high contrast. <b>Text</b> has four sizes and three kinds of lettering.', 'The <b>letter A with sound waves</b> reads a screen aloud in your phone\'s own voice. Tap it again to stop.', '<b>Backup and erase</b> saves everything to a file. Clearing your browser\'s data erases what isn\'t backed up.']],
-  privacy: ['Privacy', ['Names, lists and checks stay on this phone. There are no accounts, ads or tracking.', 'If you turn on the weather, your general area, rounded to about 7 miles, is sent to Open-Meteo. The app doesn\'t keep it.', 'If you add a reminder, the outing\'s name and time go to the calendar you choose.', 'If you send feedback, it includes your stars, your comment and the app\'s version, but not your name or email.']],
+  privacy: ['Privacy', ['Names, lists and checks stay on this phone. There are no accounts, ads or tracking.', 'If you turn on the weather, your general area, rounded to about 7 miles, is sent to Open-Meteo. The app doesn\'t keep it.', 'If you add a reminder, the outing\'s name and time go to the calendar you choose.', 'If you send feedback, it includes your stars, your comment, the app\'s version and a random number that stays the same for this app on this phone. It doesn\'t include your name or email.']],
   updates: ['Installing and updates', ['Open <b>More</b>, then <b>Put it on your phone</b>. It then works without a signal.', 'When there\'s an update, a message shows your version, the new one and the main change. It installs when you tap <b>Update now</b>, and your lists stay as they are.']]
 };
 function helpSheet() {
@@ -621,7 +621,7 @@ function feedbackSheet() {
   open('Feedback', `<form><fieldset class="stars"><legend>How do you like it?</legend>${[1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="stars" value="${n}" ${n === had ? 'checked' : ''}><span class="sr">${n} ${n === 1 ? 'star' : 'stars'}: ${WORDS5[n]}</span>${icon('star')}</label>`).join('')}<output>${had ? WORDS5[had] : 'Tap a star'}</output></fieldset>
     <fieldset><legend>What would you like to tell us?</legend>${seg('kind', { Idea: 'Idea', Problem: 'Problem', Question: 'Question' }, 'Idea')}</fieldset>
     <label>Comment <span class="soft">(optional)</span><textarea name="comment" rows="4" maxlength="1000"></textarea></label>
-    <p class="error" role="alert"></p><p class="soft small">Sends your stars, comment and the app’s version. No name or email.${waiting ? ` ${waiting} waiting to be sent.` : ''}</p><button class="btn main big" type="submit">Send</button></form>`, async (d, f) => {
+    <p class="error" role="alert"></p><p class="soft small">Sends your stars, comment, the app’s version and a random number for this phone. No name or email.${waiting ? ` ${waiting} waiting to be sent.` : ''}</p><button class="btn main big" type="submit">Send</button></form>`, async (d, f) => {
     const stars = +d.get('stars') || 0, comment = d.get('comment').trim();
     if (!comment && (!stars || stars === had)) throw stars ? 'Change your stars or add a comment.' : 'Tap a star or write a comment.';
     const box = store.get('outbox') || []; box.push({ app: APP.id, id: newId(), phone: phoneId(), version: APP.version, stars: stars === had ? 0 : stars, kind: comment ? d.get('kind') : 'Rating', comment, admin: false });
@@ -709,7 +709,7 @@ const DO = {
   aloud, install,
   sound: () => { const s = D.settings; s.sound = !s.sound; save(); const y = scrollY; draw('#sound'); scrollTo(0, y); if (s.sound) ding(); toast(s.sound ? 'Sound is on.' : 'Sound is off.'); },
   wizard: () => wizard(0), wizback: () => wizard(wiz - 1), close, backup, checkupdate: () => checkUpdate(true), update: applyUpdate, later: () => { $('#update').innerHTML = ''; },
-  erase: () => ask('Erase everything?', 'Every list and setting on this phone will be gone. This can\'t be undone unless you saved a backup.', 'Erase everything', () => { SKY = null; store.set('sky', null); D = fresh(); save(); tab = 'today'; draw(); wizard(0); }, 'danger')
+  erase: () => ask('Erase everything?', 'Every list and setting on this phone will be gone. This can\'t be undone unless you saved a backup.', 'Erase everything', () => { SKY = null; store.set('sky', null); store.set('damaged', null); D = fresh(); save(); tab = 'today'; draw(); wizard(0); }, 'danger')
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-do]'); if (!b || b.disabled) return;
