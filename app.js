@@ -219,8 +219,8 @@ const SCREENS = {
   },
   week(p) {
     const t = today();
-    return `${title('Week', `<button class="chip" data-safe data-do="remind" aria-haspopup="dialog">${icon('clock')}Reminders</button>`)}<ul class="ledger rows days">${Array.from({ length: 7 }, (_, i) => plusDays(t, i)).map((d, i) => { const es = entries(p, d).filter(e => outingOf(e.outing, p)), swap = !!p.days[d]?.swap;
-      return `<li><button class="dayrow" data-do="day" data-id="${d}" aria-haspopup="dialog"><span class="dd"><b>${dayName(d).slice(0, 3)}</b><small>${i ? shortDate(d) : 'Today'}</small></span><span class="who">${es.length ? es.map(e => `<b>${esc(outingOf(e.outing, p).name)}${e.leave ? ', ' + clock(e.leave) : ''}</b>${e.extras.length ? `<small>+ ${esc(e.extras.map(x => x.name).join(', '))}</small>` : ''}`).join('') : '<span class="soft">No outing</span>'}</span>${swap ? '<span class="tag soon">Different</span>' : ''}${icon('pen')}</button></li>`; }).join('')}</ul>`;
+    return `${title('Week', `<button class="chip" data-safe data-do="remind" aria-haspopup="dialog">${icon('clock')}Reminders</button>`)}<ul class="ledger rows days">${Array.from({ length: 7 }, (_, i) => plusDays(t, i)).map((d, i) => { const swap = !!p.days[d]?.swap;
+      return `<li><button class="dayrow" data-do="day" data-id="${d}" aria-haspopup="dialog"><span class="dd"><b>${dayName(d).slice(0, 3)}</b><small>${i ? shortDate(d) : 'Today'}</small></span>${plansOn(p, d)}${swap ? '<span class="tag soon">Different</span>' : ''}${icon('pen')}</button></li>`; }).join('')}</ul>`;
   },
   lists(p) {
     const q = same(seek), used = l => l.when !== 'out' ? '' : (n => n.length ? andList(n) : 'not used yet')(p.outings.filter(o => o.lists.includes(l.id)).map(o => o.name));
@@ -312,10 +312,36 @@ function tripSheet(e) {
 let edited = null; // { d, one, id }
 const which = () => { const p = me(), { d, one } = edited; return one ? entries(p, d) : p.week[dow(d)]; };
 const editable = () => { const p = me(), { d, one } = edited; if (!one) return p.week[dow(d)]; const day = dayOf(p, d); return day.swap ||= structuredClone(p.week[dow(d)]); };
+const plansOn = (p, d) => { const es = entries(p, d).filter(e => outingOf(e.outing, p)); return `<span class="who">${es.length ? es.map(e => `<b>${esc(outingOf(e.outing, p).name)}${e.leave ? ', ' + clock(e.leave) : ''}</b>${e.extras.length ? `<small>+ ${esc(e.extras.map(x => x.name).join(', '))}</small>` : ''}`).join('') : '<span class="soft">No outing</span>'}</span>`; };
+
+// Moving an outing changes only the two dates, in the same way as Just this date. The weekly plan is never touched.
+// It works on what is really planned for that date, and not on one someone already left for.
+const canMove = (p, d, id) => d >= today() && !p.days[d]?.left[id] && entries(p, d).some(e => e.id === id && outingOf(e.outing, p));
+let moving = null, undoMove = null;
+function moveSheet(id) {
+  const p = me(), { d } = edited; if (!canMove(p, d, id)) return daySheet(d, edited.one); const e = entries(p, d).find(x => x.id === id), t = today(); moving = { d, id };
+  open('Move ' + outingOf(e.outing).name, `<p>From ${dayName(d)}, ${shortDate(d)}. Just this once.</p><h3 data-safe>Pick the new day</h3><ul class="ledger rows days">${Array.from({ length: 7 }, (_, i) => plusDays(t, i)).filter(x => x !== d).map(x => `<li><button class="dayrow" data-do="moveto" data-id="${x}"><span class="dd"><b>${dayName(x).slice(0, 3)}</b><small>${x === t ? 'Today' : shortDate(x)}</small></span>${plansOn(p, x)}</button></li>`).join('')}</ul>`, null, 'Cancel');
+  personal('Move to another day'); $('.foot', sheet).insertAdjacentHTML('afterbegin', '<button data-safe class="btn" type="button" data-do="backday">Go back</button>');
+}
+function moveTo(to, sure) {
+  const p = me(), { d, id } = moving; if (!canMove(p, d, id)) return close();
+  const e = entries(p, d).find(x => x.id === id), name = outingOf(e.outing).name, when = `${dayName(to)}, ${shortDate(to)}`;
+  if (!sure && entries(p, to).some(x => x.outing === e.outing)) { ask('Already on that day', `${esc(name)} is already planned for ${when}. Add a second one?`, 'Add it', () => moveTo(to, true)); return; }
+  undoMove = { p: p.id, days: [d, to].map(x => [x, structuredClone(p.days[x]?.swap)]) };
+  const plain = l => JSON.stringify(l.map(x => [x.outing, x.leave, x.extras.map(i => [i.name, i.wx, i.home])]));
+  const set = (x, l) => { const day = dayOf(p, x); if (plain(l) === plain(p.week[dow(x)])) delete day.swap; else day.swap = l; };
+  const there = structuredClone(entries(p, to)), at = e.leave ? there.findIndex(x => x.leave > e.leave) : -1; there.splice(at < 0 ? there.length : at, 0, { ...structuredClone(e), id: newId() });
+  set(d, structuredClone(entries(p, d)).filter(x => x.id !== id)); set(to, there); save(); draw();
+  open('Moved', `<p class="good" role="status">${esc(name)} is now on ${when}, just this once.</p><p>Your usual week hasn't changed. If you added a reminder to your phone's calendar, it stays on ${dayName(d)}.</p><button data-safe class="btn" data-do="undomove">Undo</button>`, null, 'Done'); personal('An outing was moved');
+}
+function undoTheMove() {
+  const p = D.people.find(x => x.id === undoMove?.p); if (p) for (const [x, l] of undoMove.days) { if (l) dayOf(p, x).swap = l; else if (p.days[x]) delete p.days[x].swap; }
+  undoMove = null; save(); close(); draw(); later('h1'); toast('Moved back.');
+}
 function daySheet(d, one = !!me().days[d]?.swap) {
   edited = { d, one }; const p = me(), es = which().filter(e => outingOf(e.outing));
   open(dayName(d), `<fieldset><legend>Change</legend>${seg('scope', { every: `Every ${dayName(d)}`, one: `Just ${shortDate(d)}` }, one ? 'one' : 'every')}</fieldset>${!one && p.days[d]?.swap ? `<p class="good">${shortDate(d)} is set differently, so changes here start the ${dayName(d)} after.</p>` : ''}
-  ${es.length ? `<ul class="ledger rows">${es.map(e => `<li><div class="who"><h3>${esc(outingOf(e.outing).name)}</h3><p>${e.leave ? 'Leave at ' + clock(e.leave) : 'No set time'}${e.extras.length ? '. ' + esc(e.extras.map(x => x.name).join(', ')) : ''}</p></div><button data-safe class="btn" data-do="entry" data-id="${e.id}" aria-label="Edit ${esc(outingOf(e.outing).name)}">Edit</button><button class="dots" data-do="unentry" data-id="${e.id}" aria-label="Take ${esc(outingOf(e.outing).name)} off">${icon('trash')}</button></li>`).join('')}</ul>` : '<p class="empty">No outing. Every-day lists still show.</p>'}
+  ${es.length ? `<ul class="ledger rows">${es.map(e => `<li><div class="who"><h3>${esc(outingOf(e.outing).name)}</h3><p>${e.leave ? 'Leave at ' + clock(e.leave) : 'No set time'}${e.extras.length ? '. ' + esc(e.extras.map(x => x.name).join(', ')) : ''}</p>${canMove(p, d, e.id) ? `<button class="link move" data-do="move" data-id="${e.id}" aria-label="Move ${esc(outingOf(e.outing).name)} to another day"><span data-safe>Move to another day</span></button>` : ''}</div><button data-safe class="btn" data-do="entry" data-id="${e.id}" aria-label="Edit ${esc(outingOf(e.outing).name)}">Edit</button><button class="dots" data-do="unentry" data-id="${e.id}" aria-label="Take ${esc(outingOf(e.outing).name)} off">${icon('trash')}</button></li>`).join('')}</ul>` : '<p class="empty">No outing. Every-day lists still show.</p>'}
   <button data-safe class="btn" data-do="entry">Add an outing</button>${one && p.days[d]?.swap ? `<button data-safe class="btn" data-do="usual" data-id="${d}">Back to the usual ${dayName(d)}</button>` : ''}`, null, 'Done');
   personal('One day');
 }
@@ -615,7 +641,7 @@ const HELP = {
   today: ['Today', ['Each card is a list. <b>Red</b> means not done and <b>green</b> means done. The words say it too.', 'Tap a card to check things off. Slide its switch to mark everything on it done. Tap the switch again to undo that.', '<b>One thing at a time</b> shows a single thing. Tap <b>Done</b>, <b>Later</b> or <b>Not needed today</b>.', 'The <b>three dots</b> beside a thing can set it aside for today or say it\'s running low.', 'Every-day lists move to the front with a bold outline on days you\'re going out.', 'All checks clear at 4 AM. You can change the time in Settings, under New day. Nothing counts what you missed.']],
   leaving: ['Leaving', ['Give an outing a time and a bar shrinks as it gets close. You get a soft ding 15 and 5 minutes before, while the app is open.', 'The <b>last check</b> is separate from the other lists, so you look again even if you checked something earlier.', 'Tap <b>Leave</b> and the app shows anything you missed. You can leave anyway.', 'Tapped Leave too soon? Tap the outing\'s name, then <b>Not gone yet</b>.']],
   ahead: ['Packing the night before', ['Tap <b>Tomorrow</b> to see what you can pack ahead. Those checks are kept for the morning.', 'Every-day lists and the last check aren\'t there, because they belong to the day itself.']],
-  week: ['Week', ['Tap a day to add, change or take off an outing.', 'Choose <b>Every</b> to change every week, or <b>Just</b> for one date, like a holiday.', '<b>Extra things</b> are for that day only, like a cup you need on Tuesdays.', 'To set a place on several days at once, use <b>Places you go</b> in Lists.', 'Going to two places in one day? Add both. A list they share shows once.', '<b>Reminders</b> adds repeating events to your phone\'s calendar, because this app can\'t ring while it\'s closed.']],
+  week: ['Week', ['Tap a day to add, change or take off an outing.', 'Choose <b>Every</b> to change every week, or <b>Just</b> for one date, like a holiday.', 'Plans changed? Tap the day, then <b>Move to another day</b>. It moves that outing just once, with its time and extra things. Things you already checked off need checking again on the new day.', '<b>Extra things</b> are for that day only, like a cup you need on Tuesdays.', 'To set a place on several days at once, use <b>Places you go</b> in Lists.', 'Going to two places in one day? Add both. A list they share shows once.', '<b>Reminders</b> adds repeating events to your phone\'s calendar, because this app can\'t ring while it\'s closed.']],
   lists: ['Lists', ['A list can show <b>with outings</b>, <b>every day</b>, or as a <b>last check</b>.', 'Change a list once and every outing that uses it gets the change.', 'Tap <b>Edit</b> beside a thing to choose the weather it\'s for, or to bring it home.', '<b>Places you go</b> is at the bottom. Tap one to choose its lists, days and extra things.', 'The app comes with <b>examples</b>. To clear them or put them back, open Settings, then Examples.', 'Search finds things on every list.']],
   home: ['Bring home', ['Mark a thing <b>Bring it home</b> on its list, or type it under Extra things to bring home.', 'If you took it, it shows here when you tap <b>Leave</b>. It stays until you tap <b>Got it</b>, even after the checks clear.', '<b>Running low</b> is a list of what to restock.']],
   weather: ['Weather', ['Turn it on in Settings. It\'s off until you do.', 'It shows shorts, pants, a sweater, gloves or an umbrella only when the day calls for them. You can change the temperatures.', 'It uses how the day will feel between 7 AM and 9 PM. Look outside before you go.', 'With no weather, everything shows, with a note about when it\'s needed.']],
@@ -738,6 +764,7 @@ const DO = {
   leave: b => leaveSheet(tripOf(b.dataset.id)), leavenow: b => leaveNow(tripOf(b.dataset.id)), trip: b => tripSheet(tripOf(b.dataset.id)),
   unleave: b => { const p = me(), e = tripOf(b.dataset.id), n = outingOf(e.outing).name; delete dayOf(p, view()).left[e.id]; p.home = p.home.filter(h => !(h.from === n && h.on === view())); close(); later('h1'); },
   day: b => daySheet(b.dataset.id), dayone: b => daySheet(b.dataset.id, true), backday: () => daySheet(edited.d, edited.one), entry: b => entrySheet(b.dataset.id),
+  move: b => moveSheet(b.dataset.id), moveto: b => moveTo(b.dataset.id), undomove: undoTheMove,
   unentry: b => { const l = editable(), i = l.findIndex(e => e.id === b.dataset.id); if (i >= 0) l.splice(i, 1); save(); draw(); daySheet(edited.d, edited.one); toast('Taken off.'); },
   usual: b => { delete me().days[b.dataset.id].swap; save(); draw(); daySheet(b.dataset.id, false); toast('Back to the usual.'); },
   outing: b => outingSheet(b.dataset.id), delouting: b => { const p = me(), o = outingOf(b.dataset.id); ask(`Remove ${esc(o.name)}?`, 'It comes off every day in the week. Its lists stay.', 'Remove', () => { dropOuting(p, o.id); later('h1'); }, 'danger'); },

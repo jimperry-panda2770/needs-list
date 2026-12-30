@@ -38,6 +38,23 @@ test('changing just one day leaves every other week alone', async ({ page, site 
   await day.click(); await sheet(page).getByRole('button', { name: 'Back to the usual Wednesday' }).click(); await sheet(page).getByRole('button', { name: 'Done' }).click(); p = await me(page); expect(p.days['2027-01-06'].swap).toBeUndefined(); await expect(day).toContainText('Library, 9:30 AM');
 });
 
+test('an outing moves to another day just once, can be undone, and can be moved back', async ({ page, site }) => {
+  await site.open(page); await tab(page, 'Week'); const before = await saved(page), days = page.locator('main .days .dayrow'), btn = name => sheet(page).getByRole('button', { name, exact: true }).click(); await days.first().click(); await btn('Move Library to another day');
+  await expect(page.locator('#sheet-title')).toHaveText('Move Library'); await expect(sheet(page).locator('.dayrow')).toHaveCount(6); await sheet(page).locator('.dayrow', { hasText: 'Fri' }).click(); await expect(sheet(page)).toContainText('Library is now on Friday, Jan 8, just this once.');
+  let p = await me(page); expect(p.week).toEqual(before.people[0].week); expect(p.days['2027-01-06']).toEqual({ c: { 'l-daily.i-teeth': 1 }, left: {}, swap: [] }); expect(p.days['2027-01-08'].swap).toMatchObject([{ outing: 'o-lib', leave: '09:30', extras: [{ name: 'Library books', home: true }] }]); await expect(days.nth(2)).toContainText('Library, 9:30 AM'); await expect(days.nth(2)).toContainText('Different'); await expect(days.first()).toContainText('No outing');
+  await btn('Undo'); p = await me(page); expect(p.days['2027-01-06']).toEqual(before.people[0].days['2027-01-06']); expect(p.days['2027-01-08'].swap).toBeUndefined(); await expect(days.first()).toContainText('Library, 9:30 AM');
+  await days.first().click(); await btn('Move Library to another day'); await sheet(page).locator('.dayrow', { hasText: 'Fri' }).click(); await btn('Done'); await page.reload(); await tab(page, 'Week'); await days.nth(2).click(); await btn('Move Library to another day'); await sheet(page).locator('.dayrow', { hasText: 'Today' }).click(); await btn('Done'); await expect(page.locator('main .days')).not.toContainText('Different'); expect((await me(page)).days['2027-01-06']).toEqual(before.people[0].days['2027-01-06']);
+});
+
+test('moving to a day that already has the place asks first, and keeps times in order', async ({ page, site }) => {
+  const { person, data } = require('../samples.js'), p = person(); p.week[4] = [{ id: 'e-thu', outing: 'o-lib', leave: '14:00', extras: [] }]; await site.open(page, data({ people: [p] })); await tab(page, 'Week'); const btn = name => sheet(page).getByRole('button', { name, exact: true }).click(), go = async () => { await page.locator('main .dayrow').first().click(); await btn('Move Library to another day'); await sheet(page).locator('.dayrow', { hasText: 'Thu' }).click(); };
+  await go(); await expect(sheet(page)).toContainText('Library is already planned for Thursday, Jan 7.'); await btn('Go back'); expect((await me(page)).days).toEqual(p.days); await go(); await btn('Add it'); expect((await me(page)).days['2027-01-07'].swap.map(e => e.leave)).toEqual(['09:30', '14:00']); expect((await me(page)).week).toEqual(p.week);
+});
+
+test('an outing someone already left for can’t be moved', async ({ page, site }) => {
+  const { person, data, DAY } = require('../samples.js'), p = person(); p.days[DAY].left = { 'e-wed': 1 }; await site.open(page, data({ people: [p] })); await tab(page, 'Week'); await page.locator('main .dayrow').first().click(); await expect(sheet(page).getByRole('button', { name: 'Edit Library' })).toBeVisible(); await expect(sheet(page).getByRole('button', { name: /^Move/ })).toHaveCount(0);
+});
+
 test('reminders hold the right day, time and link', async ({ page, site }) => {
   await site.open(page); await tab(page, 'Week'); await page.getByRole('button', { name: 'Reminders' }).click(); await expect(sheet(page)).toContainText('Reminds you at 8:45 AM'); const link = new URL(await sheet(page).getByRole('link', { name: /Add Library on Wednesday/ }).getAttribute('href')); expect(link.origin).toBe('https://calendar.google.com'); expect(link.searchParams.get('text')).toBe('Get ready: Library'); expect(link.searchParams.get('dates')).toBe('20270106T084500/20270106T093000'); expect(link.searchParams.get('recur')).toBe('RRULE:FREQ=WEEKLY;BYDAY=WE');
   const [file] = await Promise.all([page.waitForEvent('download'), sheet(page).getByRole('button', { name: 'Use a different calendar' }).click()]), text = fs.readFileSync(await file.path(), 'utf8'); expect(text).toContain('SUMMARY:Get ready: Library'); expect(text).toContain('DTSTART:20270106T084500'); expect(text.match(/BEGIN:VEVENT/g)).toHaveLength(1);
