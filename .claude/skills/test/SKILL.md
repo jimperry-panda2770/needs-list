@@ -15,7 +15,7 @@ description: Run this app's checks and tests and report the real results. Use af
    | Screens or styles | `npx playwright test today planning layout` |
    | What is saved, or backups | `npx playwright test data offline update` |
    | `sw.js` or `version.js` | `npx playwright test offline update` |
-   | Weather or feedback | `npx playwright test services` |
+   | Weather, feedback or voting | `npx playwright test services vote` |
    | Before a pull request | `npm test` |
 
 4. **If something fails,** read the whole message and find the cause. Fix the app, not the test. If the test is wrong, explain why to Jim before changing it. Never add retries, longer waits or `skip` to get a pass.

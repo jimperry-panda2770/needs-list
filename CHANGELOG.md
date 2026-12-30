@@ -5,12 +5,19 @@ The newest version is first, and must match `version` in `version.js`. The check
 
 Use these headings when they apply: Added, Changed, Fixed, Removed, Security, **Saved data** (any change to what is stored, and how it is upgraded).
 
-Versions up to 1.2.0 were copied from `version.js` when this file was started.
+Versions up to 1.3.0 were copied from `version.js` when this file was started.
 
-## [1.2.0] - 2026-12-29
+## [1.3.0] - 2026-12-30
 
 ### Added
-- Rules, automatic checks and tests for the people and tools that work on this app. Nothing that phones download changed.
+- Vote on ideas, under More: give a thumbs up or a thumbs down to ideas for the app. You have only a few thumbs up, so pick the ones you want most.
+- The same screen shows what’s planned and what’s already here. The list can change every Sunday.
+- Rules, automatic checks and tests for the people and tools that work on this app. Nothing that phones download changed for this.
+
+### Security
+- Votes send your thumbs and a random number for your phone, so each phone counts once. No name or email.
+
+## [1.2.0] - 2026-12-29
 
 ### Changed
 - Under Feedback, choose Comment when it isn’t an idea, a problem or a question.

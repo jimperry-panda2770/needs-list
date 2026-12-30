@@ -55,12 +55,13 @@ Commit titles start with the version when it changes: `v1.2.0: Add weekly totals
 - A privacy note, and backups wherever information is only on the device.
 - `Working` covers the screen while something is being saved or sent, then says how it ended.
 - The same names and icons as our other apps, and main screens that fit without scrolling.
+- **Vote on ideas**, under More.
 - A share button with a QR code, and **More of our apps**.
 
 ## The shared kit
 **This app doesn't use `kit.js` yet.** Moving it is separate work with its own approval. Until then its help, feedback, colors and read aloud are in `app.js` and `styles.css`. Don't copy kit parts in one at a time.
 
-`working.js`, `working.css` and `saves.js` are shared with our other apps. Don't edit them here. Fix them in PWA-Template first.
+`working.js`, `working.css`, `saves.js`, `vote.js` and `vote.css` are shared with our other apps. Don't edit them in this app only.
 
 ## Pull requests
 Fill in every part of `.github/PULL_REQUEST_TEMPLATE.md`: purpose, changes, files, tests really run, saved information, security, limits, publishing and what to try by hand.
@@ -72,7 +73,7 @@ Fill in every part of `.github/PULL_REQUEST_TEMPLATE.md`: purpose, changes, file
 | `starter.js` | The ready-made lists and example places |
 | `version.js`, `CHANGELOG.md` | Version and notes |
 | `sw.js` | Offline use and updates. Change it only with great care |
-| `working.js`, `working.css`, `saves.js` | Shared with our other apps |
+| `working.js`, `working.css`, `saves.js`, `vote.js`, `vote.css` | Shared with our other apps |
 | `scripts/app-facts.js` | What is different here from the template, and why |
 | `scripts/`, `tests/` | Checks. Never downloaded by people |
 

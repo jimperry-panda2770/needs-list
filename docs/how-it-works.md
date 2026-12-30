@@ -12,6 +12,7 @@ Everything is in this device's `localStorage`. There are no accounts and no copy
 | `needs-list.damaged` | A copy of information that couldn't be read, so it isn't lost |
 | `needs-list.version` | The version last opened, to say "Updated to version X" once |
 | `needs-list.stars`, `needs-list.phone`, `needs-list.outbox` | The last rating, a random number for this device, and feedback waiting to be sent |
+| `needs-list.voter`, `needs-list.votes`, `needs-list.votes.draft`, `needs-list.votes.wait`, `needs-list.ideas` | Voting: the random number that counts each phone once, votes sent, votes not sent yet, votes waiting for a signal, and the last list of ideas |
 | `needs-list.sky` | The last weather answer. No location is kept |
 
 Never rename any of these. All our apps share one web address and one storage area, so the `needs-list.` at the start is what keeps them apart.
@@ -40,9 +41,10 @@ There are no upgrade steps. Each time the app opens, `tidy()` in `app.js` goes t
 | --- | --- | --- |
 | Open-Meteo | Only after someone turns the weather on | A location rounded to one decimal, about 7 miles |
 | The App Feedback script (Google) | When someone presses Send | Stars, kind, comment, the app's version, a random number for the device, and a random number for the message |
+| The App Feedback script (Google) | When someone opens or sends Vote on ideas | To open it, only the app's name. To vote, the thumbs, the same random number for the device, and a random number for the message |
 | Google Calendar or another calendar | When someone adds a reminder | The place's name and time |
 
-The tests check the first two: what is sent, and that names and lists aren't. A new address needs Jim's approval, and goes in both `hosts` in `scripts/app-facts.js` and the policy in `index.html`.
+The tests check the first three: what is sent, and that names and lists aren't. A new address needs Jim's approval, and goes in both `hosts` in `scripts/app-facts.js` and the policy in `index.html`.
 
 Backup and setup files hold names and schedules. Keep them out of this repository.
 
@@ -55,6 +57,6 @@ Any change to a file people download needs a higher version. Otherwise it never 
 ## How it differs from the template
 
 - Its own saving code, in place of `data.js` and `model.js`.
-- No shared `kit.js` yet, only `working.js`, `working.css` and `saves.js`.
+- No shared `kit.js` yet, only `working.js`, `working.css`, `saves.js`, `vote.js` and `vote.css`.
 - The security policy allows inline styles, because the app sets a few.
 - `icon-maskable-512.png` isn't in the offline copy. Only installing uses it, and that needs a signal.

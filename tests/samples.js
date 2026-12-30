@@ -25,4 +25,7 @@ const settings = { weather: false, warn: true, sound: false, calm: true, lead: 4
 // Always a separate copy, so that a test that changes its own can't change the next one's.
 const data = (over = {}) => structuredClone({ v: 1, me: 'p1', people: [person()], seen: SEEN, settings, ...over });
 
-module.exports = { SEEN, DAY, NOON, person, data };
+// A pretend answer to "which ideas can I vote on?"
+const ideas = () => ({ ok: true, ideas: { limit: 2, now: [{ id: 'a', idea: 'A louder chime', group: 'Sounds' }, { id: 'b', idea: 'A bigger clock', group: 'Today', more: 'Shown at the top.' }, { id: 'c', idea: 'More pictures', group: 'Today' }], planned: [{ id: 'd', idea: 'A weekly look back', version: '9.0.0' }], live: [{ id: 'e', idea: 'A plain comment choice', version: '1.2.0' }] } });
+
+module.exports = { ideas, SEEN, DAY, NOON, person, data };

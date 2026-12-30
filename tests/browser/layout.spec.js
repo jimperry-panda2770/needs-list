@@ -1,15 +1,15 @@
 'use strict';
 // Fits every screen, and can be used by everyone. The automatic check finds many problems, but not all of them.
-const { AxeBuilder } = require('@axe-core/playwright'), { test, expect, tab, more, sheet } = require('./site.js'), { data } = require('../samples.js');
+const { AxeBuilder } = require('@axe-core/playwright'), { test, expect, tab, more, sheet, answer } = require('./site.js'), { data, ideas } = require('../samples.js');
 const SCREENS = [[320, 568, 'small phone'], [390, 844, 'phone'], [844, 390, 'phone on its side'], [820, 1180, 'tablet'], [1440, 900, 'computer']];
-const TABS = ['Today', 'Week', 'Lists', 'Bring home'], SHEETS = ['Send a setup', 'What\'s new', 'Share this app', 'Put it on your phone', 'Feedback and rating', 'About this app'], SETTINGS = ['Colors', 'Text', 'Sound and motion', 'Leaving', 'Weather', 'New day', 'Backup and erase'];
+const TABS = ['Today', 'Week', 'Lists', 'Bring home'], SHEETS = ['Send a setup', 'What\'s new', 'Share this app', 'Put it on your phone', 'Feedback and rating', 'Vote on ideas', 'About this app'], SETTINGS = ['Colors', 'Text', 'Sound and motion', 'Leaving', 'Weather', 'New day', 'Backup and erase'];
 const looks = change => data({ settings: { ...data().settings, ...change } });
 const tooWide = page => page.evaluate(() => { const box = document.querySelector('dialog[open]') || document.documentElement; return [...box.querySelectorAll('*')].filter(e => !e.closest('.sr') && !e.closest('svg') && e.getClientRects().length && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1)).map(e => e.outerHTML.slice(0, 90)).concat(box.scrollWidth > box.clientWidth + 1 ? ['sideways scrolling'] : []); });
 async function axe(page) { const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze(); return violations.map(v => `${v.id}: ${v.nodes.map(n => `${n.target} ${n.any[0]?.message ?? ''}`).join(' | ')}`); }
 // Visits every screen and sheet, and runs a check on each.
 async function everywhere(page, check) {
-  for (const name of TABS) { await tab(page, name); await check(name); } await tab(page, 'Today'); await page.locator('.face2').first().click(); await check('a card'); await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'One thing at a time' }).click(); await check('one thing'); await page.keyboard.press('Escape');
-  await tab(page, 'More'); await check('More'); await page.keyboard.press('Escape'); for (const name of SHEETS) { await more(page, name); await check(name); await page.keyboard.press('Escape'); }
+  await answer(page, 'https://script.google.com/', () => ideas()); for (const name of TABS) { await tab(page, name); await check(name); } await tab(page, 'Today'); await page.locator('.face2').first().click(); await check('a card'); await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'One thing at a time' }).click(); await check('one thing'); await page.keyboard.press('Escape');
+  await tab(page, 'More'); await check('More'); await page.keyboard.press('Escape'); for (const name of SHEETS) { await more(page, name); if (name === 'Vote on ideas') await expect(page.locator('.idea')).toHaveCount(3); await check(name); await page.keyboard.press('Escape'); }
   await more(page, 'Settings'); await check('Settings'); for (const name of SETTINGS) { await page.locator('main .ln', { hasText: name }).first().click(); await check(name); await page.keyboard.press('Escape'); } await page.getByRole('button', { name: 'Help', exact: true }).click(); await check('Help');
 }
 
