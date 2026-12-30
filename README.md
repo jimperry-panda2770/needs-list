@@ -26,6 +26,7 @@ Raise `version` and add a note at the top of the list in `version.js`. Phones th
 - `version.js`: the version number, the What's new notes and the addresses the app uses
 - `starter.js`: the ready-made lists and example places
 - `saves.js`: warns when what was saved is damaged, and keeps a copy. The same in every app that has it
+- `vote.js`, `vote.css`: vote on ideas. The list comes from the App Feedback script. The same in every app that has it
 - `sw.js`: opens the app without a signal and handles updates
 - `manifest.webmanifest`, the `icon-` files, `qr.svg`: installing and sharing
 

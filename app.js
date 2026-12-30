@@ -448,7 +448,7 @@ const SET = {
   back: { icon: 'phone', name: 'Backup and erase', now: () => '', html: () => `<p>Your lists are only on this phone. Save a backup now and then, or to move to a new phone.</p><button class="btn" data-do="backup">Save a backup file</button><div><label for="restore">Restore from a backup file</label><input type="file" id="restore" accept=".json,application/json"></div><h3>Start over</h3><p>Removes every list and setting from this phone.</p><button class="btn danger" data-do="erase">Erase everything</button>` }
 };
 const setSheet = k => k === 'people' ? many() ? peopleSheet() : personSheet(D.me) : k === 'ex' ? exampleSheet() : k === 'setup' ? setupSheet() : open(SET[k].name, SET[k].html(), null, 'Done');
-const moreSheet = () => open('More', `<div class="lines">${line('gear', 'Settings', 'tab', 'settings')}${many() ? line('people', 'People', 'people') : ''}${line('share', 'Send a setup', 'setupsheet')}${line('play', 'Walkthrough', 'tour', 'all')}${line('news', 'What\'s new', 'news', '', 'Version ' + VERSION)}${line('share', 'Share this app', 'share')}${installed() ? '' : line('phone', 'Put it on your phone', 'setup')}${line('feedback', 'Feedback and rating', 'feedback')}${line('apps', 'More of our apps', 'apps')}${line('info', 'About this app', 'credits')}</div>`);
+const moreSheet = () => open('More', `<div class="lines">${line('gear', 'Settings', 'tab', 'settings')}${many() ? line('people', 'People', 'people') : ''}${line('share', 'Send a setup', 'setupsheet')}${line('play', 'Walkthrough', 'tour', 'all')}${line('news', 'What\'s new', 'news', '', 'Version ' + VERSION)}${line('share', 'Share this app', 'share')}${installed() ? '' : line('phone', 'Put it on your phone', 'setup')}${line('feedback', 'Feedback and rating', 'feedback')}${Vote.mark(line('feedback', 'Vote on ideas', 'vote'))}${line('apps', 'More of our apps', 'apps')}${line('info', 'About this app', 'credits')}</div>`);
 
 /* ---------- Sounds and confetti ---------- */
 let audio = null;
@@ -486,6 +486,7 @@ function open(t, html, onSubmit, closeText = 'Close', size = '') {
   sheet.scrollTop = 0; $('#sheet-title').focus({ preventScroll: true });
 }
 const close = () => { if (sheet.open) sheet.close(); };
+Vote.host({ open: (t, html) => open(t, html), toast });
 let lastTap = null;
 sheet.addEventListener('close', () => { if (sheet.open) return; /* already showing the next thing */ hush(); openCard = ''; sheet.innerHTML = ''; submit = null; const f = onClose; onClose = null; f?.();
   if (lastTap && !tour.open && !sheet.open) (app.querySelector(lastTap) || app.querySelector('h1'))?.focus({ preventScroll: true }); });
@@ -547,7 +548,7 @@ const TOURS = {
     ['.days > :first-child', 'Plan your week', 'Tap a day to add an outing. You can change every week, or just one day.', 'week'],
     ['.ledger > :first-child, .empty', 'Change a list once', 'Every outing that uses the list gets the change.', 'lists'],
     ['.home h1', 'Get your things back', 'Things you mark to bring home wait here until you have them, even the next day.', 'home'],
-    ['header .tools', 'Help is always here', 'The question mark has Help. The speech bubble is for feedback, and the music note turns sound on.', 'today']] },
+    ['header .tools', 'Help is always here', 'The question mark has Help. The speech bubble is for feedback, and the music note turns sound on. More has a vote on new ideas.', 'today']] },
   today: { name: 'Today', steps: [
     ['h1', 'Less to remember', 'The app remembers what today needs. Checks clear by themselves overnight.'],
     ['.cards .card', 'Tap a card', 'Check things off one by one, or slide the switch for the whole card.'],
@@ -595,7 +596,8 @@ const HELP = {
   weather: ['Weather', ['Turn it on in Settings. It\'s off until you do.', 'It shows shorts, pants, a sweater, gloves or an umbrella only when the day calls for them. You can change the temperatures.', 'It uses how the day will feel between 7 AM and 9 PM. Look outside before you go.', 'With no weather, everything shows, with a note about when it\'s needed.']],
   people: ['Another phone', ['Each person puts the app on their own phone, with their own lists, week and checks.', '<b>Send a setup</b>, under More, copies your lists and week to another phone, so you don\'t have to type them again. Checks aren\'t shared.', 'Tap the round letter on Today to change your name or color.']],
   settings: ['Settings', ['Tap a setting to open it. The words beside it show how it\'s set now.', '<b>Colors</b> has six themes, light and dark, and high contrast. <b>Text</b> has four sizes and three kinds of lettering.', 'The <b>letter A with sound waves</b> reads a screen aloud in your phone\'s own voice. Tap it again to stop.', '<b>Backup and erase</b> saves everything to a file. Clearing your browser\'s data erases what isn\'t backed up.']],
-  privacy: ['Privacy', ['Names, lists and checks stay on this phone. There are no accounts, ads or tracking.', 'If you turn on the weather, your general area, rounded to about 7 miles, is sent to Open-Meteo. The app doesn\'t keep it.', 'If you add a reminder, the outing\'s name and time go to the calendar you choose.', 'If you send feedback, it includes your stars, your comment, the app\'s version and a random number that stays the same for this app on this phone. It doesn\'t include your name or email.']],
+  vote: Vote.topic('Open <b>More</b>, then <b>Vote on ideas</b>.'),
+  privacy: ['Privacy', ['Names, lists and checks stay on this phone. There are no accounts, ads or tracking.', 'If you turn on the weather, your general area, rounded to about 7 miles, is sent to Open-Meteo. The app doesn\'t keep it.', 'If you add a reminder, the outing\'s name and time go to the calendar you choose.', 'If you send feedback, it includes your stars, your comment, the app\'s version and a random number that stays the same for this app on this phone. It doesn\'t include your name or email.', Vote.privacy]],
   updates: ['Installing and updates', ['Open <b>More</b>, then <b>Put it on your phone</b>. It then works without a signal.', 'When there\'s an update, a message shows your version, the new one and the main change. It installs when you tap <b>Update now</b>, and your lists stay as they are.']]
 };
 function helpSheet() {
@@ -703,7 +705,7 @@ const DO = {
   people: peopleSheet, person: b => personSheet(b.dataset.id), switch: b => { D.me = b.dataset.id; viewing = ''; skips = new Set(); close(); later('h1'); say(me().name); },
   delperson: b => { const p = D.people.find(x => x.id === b.dataset.id); ask(`Remove ${esc(p.name)}?`, 'Their lists, week and checks go away. This can\'t be undone unless you saved a backup.', 'Remove', () => { D.people = D.people.filter(x => x !== p); if (D.me === p.id) D.me = D.people[0].id; later('h1'); }, 'danger'); },
   setupsheet: setupSheet, sendsetup: sendSetup, savesetup: () => { saveFile(setupText(me()), 'needs-list-setup.txt', 'text/plain'); toast('Saved to your downloads.'); },
-  help: helpSheet, news: () => newsSheet(), setup: installSheet, credits: creditsSheet, apps: () => { const a = document.createElement('a'); a.href = APP.more; a.target = '_blank'; a.rel = 'noopener'; a.click(); }, feedback: feedbackSheet, share: shareSheet, sharelink: () => send('Needs List', 'What do I need today? This keeps track:'),
+  help: helpSheet, news: () => newsSheet(), setup: installSheet, credits: creditsSheet, apps: () => { const a = document.createElement('a'); a.href = APP.more; a.target = '_blank'; a.rel = 'noopener'; a.click(); }, feedback: feedbackSheet, vote: () => Vote.show(), share: shareSheet, sharelink: () => send('Needs List', 'What do I need today? This keeps track:'),
   moresheet: moreSheet, set: b => setSheet(b.dataset.id),
   tour: b => startTour(b.dataset.id), tournext: () => { if (T.last) tour.close(); else { T.i++; showTour(); } }, tourback: () => { T.i--; showTour(); }, tourend: () => tour.close(),
   aloud, install,
