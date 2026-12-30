@@ -27,6 +27,7 @@ There is no build, so "production build" means: serve the real files in a folder
 | `data.spec.js` | Saved information, damage, backups, setup files, two windows, full storage |
 | `services.spec.js` | Weather and feedback, with pretend answers, and exactly what is sent |
 | `vote.spec.js` | Voting on ideas, with a pretend list: the limit, what is sent, no signal, refusals, bad answers |
+| `injection.spec.js` | Harmful code in names, setup files, weather answers, voting messages and the address, on every main screen. Also that the security policy blocks code that gets through |
 | `offline.spec.js` | Offline files, opening without a signal, whether it can be installed |
 | `update.spec.js` | Updates that wait, fail, or meet other apps' files |
 | `layout.spec.js` | Five screen sizes, largest text, accessibility in each theme, button size |
@@ -34,6 +35,8 @@ There is no build, so "production build" means: serve the real files in a folder
 The tests never reach the real weather, feedback or voting services. Their dates and people are made up, in `tests/samples.js`. The clock is set to Wednesday, January 6, 2027, so the results don't depend on today.
 
 `tests/browser/site.js` helps: `site.open()` starts the app with saved information, `site.publish('99.1.0')` releases a pretend update, and `site.broken.add('app.js')` makes a download fail.
+
+A new screen that shows words from people, files or a service belongs in `everyScreen` in `injection.spec.js`. Nothing adds it by itself.
 
 ## Known and not fixed yet
 

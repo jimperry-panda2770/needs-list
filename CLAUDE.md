@@ -36,7 +36,7 @@ Commit titles start with the version when it changes: `v1.2.0: Add weekly totals
 ## Security and privacy: always
 1. Everything in this repository is public, forever, even after it is deleted. Never commit passwords, keys, tokens, names, backup files or anyone's information.
 2. Never send anything off the device, or add an outside address, sign-in, tracker or online storage, without Jim's approval. An approved address goes in **both** `hosts` in `scripts/app-facts.js` and the policy in `index.html`.
-3. Show anything people type with `textContent`, or pass it through `esc()` in `app.js`. Check all files and answers from outside before using them.
+3. Show anything people type with `textContent`, or pass it through `esc()` in `app.js`. Check all files and answers from outside before using them. Add every new screen that shows such words to `tests/browser/injection.spec.js`.
 4. Scripts come from the app itself. No inline code or `eval`. The policy allows inline styles because the app sets a few. Don't add any other `unsafe-` rule.
 5. Don't add packages or frameworks without a clear need and Jim's approval. Nothing in `node_modules` may reach the people using the app.
 6. Test information is always made up. Never use a real person, place or schedule.
