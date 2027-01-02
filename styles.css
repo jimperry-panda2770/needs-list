@@ -124,7 +124,7 @@ dialog > * + * { margin-top: 1rem; } #sheet > .btn { margin-right: .6rem; }
 .spot { outline: 5px solid var(--focus) !important; outline-offset: 4px; border-radius: 10px; }
 progress { display: block; width: 100%; height: .9rem; accent-color: var(--go); }
 #toast { position: fixed; left: 50%; bottom: calc(5rem + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: var(--page); padding: .8rem 1.1rem; border-radius: 10px; width: max-content; max-width: 92vw; z-index: 5; }
-#toast { pointer-events: none; } #toast:empty { display: none; }
+#toast:empty { display: none; }
 @media (min-width: 40rem) { dialog { margin: auto; border-radius: 18px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 #how .choices .hint { display: block; }
@@ -180,7 +180,14 @@ dialog { max-height: 94dvh; } :is(#sheet, #kfeed) { padding: 1.1rem 1.25rem 0; s
 #how .pair .big { min-height: 56px; font-size: 1.15rem; } #how .pair .btn[disabled] { visibility: hidden; }
 .stack > * { margin: 0; } .stack > * + * { margin-top: .7rem; }
 #tour.up { margin: calc(4rem + env(safe-area-inset-top)) auto auto; border-radius: 18px; width: min(94%, 34rem); }
-#toast { bottom: calc(var(--nav) + .8rem); }
+#toast { bottom: calc(var(--nav) + .8rem); display: flex; align-items: center; gap: .3rem; cursor: pointer; padding: .6rem 1rem; font-size: min(1em, 20px); line-height: 1.25; } /* toast() and place() in app.js move it off the buttons */
+#toast p { margin: 0; } #toast .speak { margin: -.3rem -.6rem -.3rem 0; color: inherit; } #toast .speak.on { background: var(--page); color: var(--ink); } #toast .now-reading { background: none; color: inherit; outline: none; box-shadow: none; }
+#backnote { font-size: min(1em, 20px); }
+/* The walkthrough keeps one height, and only its words scroll, so Back and Next stay where they are */
+#tour, #tour.up { width: min(100%, 34rem); } #tour { padding: .3rem min(1.1rem, 16px) calc(.8rem + env(safe-area-inset-bottom)); height: min(17rem, 62dvh); } #tour[open] { display: flex; flex-direction: column; } #tour > * + * { margin-top: 0; }
+.tbar { display: flex; align-items: center; } .tbar h2 { flex: 1; font-size: min(1.15rem, 6vw); white-space: nowrap; margin: 0; } #tour progress { height: .5rem; flex: none; }
+.tstep { flex: 1; min-height: 0; overflow-y: auto; padding-block: .7rem; } .tstep h3 { margin: 0 0 .4rem; font-size: 1.15rem; } .tstep h3:focus { outline: none; } .tstep p { margin: 0; }
+.tfoot { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .6rem; padding-top: .6rem; border-top: 1px solid var(--rule); } .tfoot p { margin: 0; text-align: center; white-space: nowrap; font-size: min(1em, 20px); } .tfoot .btn { width: 100%; margin: 0; padding-inline: .3rem; font-size: min(1em, 22px); } .tfoot .btn:disabled { opacity: .45; cursor: default; }
 #sheet summary { min-height: 48px; padding-block: .7rem; } .looks .swatch { width: 2.5rem; height: 2.5rem; } .menu .btn { min-height: 46px; padding: .3rem .6rem; line-height: 1.2; }
 @media (max-height: 680px) { #sheet { padding-top: .8rem; } #sheet > * + * { margin-top: .6rem; } #sheet form { gap: .6rem; } .foot { padding-block: .5rem calc(.5rem + env(safe-area-inset-bottom)); } #sheet.tall #how { gap: .5rem; } .stp { min-height: 7.5rem; padding: .8rem; gap: .7rem; } #how .pair .big { min-height: 50px; } .ln { min-height: 47px; } #sheet summary { min-height: 46px; padding-block: .6rem; } .seg label { min-height: 46px; } #sheet .hint { font-size: .9rem; line-height: 1.3; } }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; } .pair .btn { padding-inline: .5rem; } #how .pair:has([disabled]) .btn[disabled] { display: none; } #how .pair:has([disabled]) .main { grid-column: 1 / -1; }

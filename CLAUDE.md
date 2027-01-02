@@ -47,6 +47,9 @@ Commit titles start with the version when it changes: `v1.2.0: Add weekly totals
 - Major: people have to do something, or it can't be undone. Minor: something new. Patch: a fix.
 
 ## What the app needs to keep
+`npm run check:standards` says which of our shared standards this app doesn't have yet. It only warns. The answers are in `scripts/standards-here.json`. **Only Jim decides that a standard isn't for this app.**
+
+- Short messages go where they cover no button: `place()` in `app.js`. The walkthrough points at the real parts of the screen, in a box that keeps one height.
 - Help with the version at the top and a search box, a walkthrough, and **Show me around** in Help.
 - "Update ready: X to Y" with Update now, What's new and Later. While the app is open, nothing installs without a yes. It may finish after the app is closed, and then says "Updated to version X".
 - Feedback: 1 to 5 stars on one row, then Idea, Problem, Question or Comment. The speech bubble is on every screen and pop-up.

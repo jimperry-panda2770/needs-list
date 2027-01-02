@@ -13,7 +13,7 @@ const plusDays = (d, n) => { const x = noon(d); x.setDate(x.getDate() + n); retu
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const dow = d => noon(d).getDay(), dayName = d => DAYS[dow(d)], shortDate = d => noon(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(APP.id + '.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(APP.id + '.' + k, JSON.stringify(v)); return true; } catch { return false; } } };
-const ICONS = { apps: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', info: 'M12 2.8a9.2 9.2 0 1 0 0 18.4a9.2 9.2 0 1 0 0-18.4M12 11v6M12 7.2v.1', today: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13.500 16.500l2.500 2.500l4.500-5', week: 'M4 6h16v14H4zM4 10.500h16M8 3.500v4M16 3.500v4M8 14.500h.1M12 14.500h.1M16 14.500h.1', list: 'M4 5h4v4H4zM11 7h9M4 11.500h4v4H4zM11 13.500h9M4 18h4v2.500H4zM11 19.300h9', home: 'M3.5 11.500L12 4l8.5 7.500M6 10v10h12V10M10 20v-6h4v6', more: 'M5 12h.1M12 12h.1M19 12h.1', dots: 'M12 5h.1M12 12h.1M12 19h.1', plus: 'M12 5v14M5 12h14',
+const ICONS = { close: 'M6 6l12 12M18 6L6 18', apps: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', info: 'M12 2.8a9.2 9.2 0 1 0 0 18.4a9.2 9.2 0 1 0 0-18.4M12 11v6M12 7.2v.1', today: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13.500 16.500l2.500 2.500l4.500-5', week: 'M4 6h16v14H4zM4 10.500h16M8 3.500v4M16 3.500v4M8 14.500h.1M12 14.500h.1M16 14.500h.1', list: 'M4 5h4v4H4zM11 7h9M4 11.500h4v4H4zM11 13.500h9M4 18h4v2.500H4zM11 19.300h9', home: 'M3.5 11.500L12 4l8.5 7.500M6 10v10h12V10M10 20v-6h4v6', more: 'M5 12h.1M12 12h.1M19 12h.1', dots: 'M12 5h.1M12 12h.1M12 19h.1', plus: 'M12 5v14M5 12h14',
   help: 'M12 2.8a9.2 9.2 0 1 0 0 18.4a9.2 9.2 0 1 0 0-18.4M9.3 9.4a2.8 2.8 0 1 1 4.1 2.500c-.9.5-1.4 1-1.4 2M12 17v.1', feedback: 'M4 4h16v12h-9l-5 4v-4h-2z', pen: 'M4 20l1-5L16 4l4 4L9 19z', star: 'M12 3l2.7 5.8l6.3.8l-4.6 4.300l1.2 6.300L12 17l-5.6 3.200l1.2-6.300L3 9.600l6.3-.8z', gear: 'M12 8.500a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
   news: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5', phone: 'M7 2h10v20H7zM11 18.500h2', heart: 'M12 20C2 13 5 5 9 5q2 0 3 2q1-2 3-2c4 0 7 8-3 15z', play: 'M7 4l13 8l-13 8z', check: 'M4 12l6 6L20 6', trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6', note: 'M9 18V5h9v3H9M6.5 15.500a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5', share: 'M12 15V3m0 0L8 7m4-4l4 4M7 11H5v10h14V11h-2',
   aloud: 'M14.6 2.08a1 1 0 0 1 1.32-.49c.26.14 0 0 0 0h.01l.02.02.3.16q.31.15.8.49c.65.43 1.5 1.1 2.32 2.01A10.8 10.8 0 0 1 22 13.13a1 1 0 0 1-1.98-.26 8.8 8.8 0 0 0-2.13-7.27 10 10 0 0 0-2.8-2.19 1 1 0 0 1-.49-1.33M9.92 4.63a1 1 0 0 0-1.86 0l-5.5 14a1 1 0 0 0 1.86.74L6.15 15h5.7l1.72 4.37a1 1 0 0 0 1.86-.74zM11.07 13H6.93L9 7.73zm4.38-7.4a1 1 0 0 0-.9 1.8c.3.14.8.57 1.23 1.26.42.67.72 1.48.72 2.34a1 1 0 0 0 2 0c0-1.31-.45-2.5-1.03-3.41a5.6 5.6 0 0 0-2.02-1.98', speak: 'M4 9.500v5h3.500L12 18.500v-13L7.5 9.500zM15.5 9a4 4 0 0 1 0 6M18 6.500a7.5 7.5 0 0 1 0 11', stop: 'M7 7h10v10H7z', cloud: 'M7 15.500a4 4 0 0 1 .3-8a5.5 5.5 0 0 1 10.5 1.300a3.4 3.4 0 0 1-.3 6.700M8.5 18.500l-1 2.500M12.5 18.500l-1 2.500M16.5 18.500l-1 2.5', clock: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3.5 2', people: 'M9 4a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.200 3.200 0 0 1 0 6M18 14.300c2.200.8 3.500 2.700 3.500 5.700', up: 'M12 20V5M6 11l6-6l6 6', low: 'M5 9h14l-1.500 11h-11zM8 9l2-5M16 9l-2-5M9 16h6', undo: 'M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11H8',
@@ -27,7 +27,20 @@ const line = (ico, text, act, id = '', now = '', more = '') => `<button class="l
 const same = s => String(s).trim().toLowerCase();
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 const say = t => { $('#say').textContent = ''; setTimeout(() => { $('#say').textContent = t; }, 60); };
-function toast(t) { if (Working.on) { Working.done(t); return; } const el = $('#toast'); el.textContent = t; clearTimeout(toast.t); toast.t = setTimeout(() => { el.textContent = ''; }, 5000); }
+// A short message. It goes where it covers no button, closes with a tap or Escape, and can be read aloud.
+function toast(t) { if (Working.on) { Working.done(t); return; } toastOff(); const el = $('#toast'); el.innerHTML = `<p>${esc(t)}</p>${speakBtn()}`; place(el); requestAnimationFrame(() => place(el)); toastSoon(5000); }
+function toastOff() { clearTimeout(toast.t); if ($('#toast .speak.on')) hush(); $('#toast').replaceChildren(); }
+// It stays while it is read aloud, or while its button has the focus.
+function toastSoon(ms) { clearTimeout(toast.t); toast.t = setTimeout(() => { if ($('#toast :is(.on, :focus-visible)')) toastSoon(1000); else toastOff(); }, ms); }
+// Looks upward from the menu for a place without buttons. Where there is none, it takes the place that covers the least.
+function place(el) {
+  const { left, right, height } = el.getBoundingClientRect(); if (!height) return;
+  const floor = ($('nav.tabs')?.getBoundingClientRect().top ?? innerHeight) - 10, roof = ($('header.top')?.getBoundingClientRect().bottom ?? 0) + 6;
+  const taps = [...document.querySelectorAll(':is(main, #timer, #update) :is(button, a, input, select, textarea, summary, label)')].map(x => [x.getBoundingClientRect(), x.matches('.btn.main') ? 99 : 1]).filter(([b]) => b.width && b.right > left && b.left < right); // the main button counts most
+  let best = floor, least = Infinity;
+  for (let low = floor; low - height >= roof && least; low -= 6) { const hidden = taps.reduce((n, [b, much]) => n + much * Math.max(0, Math.min(low, b.bottom - 2) - Math.max(low - height, b.top + 2)) * (Math.min(right, b.right) - Math.max(left, b.left)), 0); if (hidden < least) { least = hidden; best = low; } }
+  el.style.bottom = `${Math.round(innerHeight - best)}px`;
+}
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const minText = n => n < 60 ? plural(n, 'minute') : plural(Math.floor(n / 60), 'hour') + (n % 60 ? ' ' + n % 60 + ' min' : '');
 const clock = t => { const [h, m] = t.split(':').map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
@@ -548,8 +561,8 @@ const speakBtn = () => voice ? `<button class="speak" type="button" data-do="alo
 function hush() { reading++; try { voice?.cancel(); } catch { /* nothing to stop */ } document.querySelectorAll('.now-reading').forEach(x => x.classList.remove('now-reading')); const b = $('.speak.on'); if (b) { b.classList.remove('on'); b.innerHTML = icon('aloud'); b.setAttribute('aria-label', 'Read this aloud'); } }
 function aloud(b) {
   if (b.classList.contains('on')) return hush();
-  hush(); const run = reading, box = b.closest('dialog') || $('main');
-  const parts = [...box.querySelectorAll('h1,h2,h3,p,li,summary,dt,dd,legend,label,.ln')].filter(x => x.offsetParent && !x.classList.contains('sr') && !x.closest('.foot,[aria-hidden=true]') && !x.parentElement.closest('p,label,legend,summary') && !(x.tagName === 'LI' && x.querySelector('h2,h3')));
+  hush(); const run = reading, box = b.closest('dialog, #toast') || $('main');
+  const parts = [...box.querySelectorAll('h1,h2,h3,p,li,summary,dt,dd,legend,label,.ln')].filter(x => x.offsetParent && !x.classList.contains('sr') && !x.closest('.foot,.tfoot,.tbar,[aria-hidden=true]') && !x.parentElement.closest('p,label,legend,summary') && !(x.tagName === 'LI' && x.querySelector('h2,h3')));
   b.classList.add('on'); b.innerHTML = icon('stop'); b.setAttribute('aria-label', 'Stop reading');
   let i = 0; const next = () => {
     if (run !== reading) return; parts[i - 1]?.classList.remove('now-reading'); const p = parts[i++]; if (!p) return hush();
@@ -630,9 +643,16 @@ function showTour() {
   const el = app.querySelector(s[0]) || app.querySelector('h1'); el.classList.add('spot');
   scrollTo(0, el.closest('nav, header') ? 0 : Math.max(0, el.getBoundingClientRect().top + scrollY - 90));
   tour.className = el.getBoundingClientRect().top > innerHeight * .45 ? 'up' : ''; // never cover what it's pointing at
-  tour.innerHTML = `<p class="soft small">${T.i + 1} of ${list.length}</p><progress max="${list.length}" value="${T.i + 1}" aria-hidden="true"></progress><h2 id="tour-title" tabindex="-1">${s[1]}</h2><p id="tour-text">${s[2]}</p><div class="row"><button data-safe class="btn main" data-do="tournext">${T.i === list.length - 1 ? 'Got it' : 'Next'}</button>${T.i ? '<button data-safe class="btn" data-do="tourback">Back</button>' : ''}${T.i < list.length - 1 ? '<button data-safe class="btn" data-do="tourend">Skip</button>' : ''}${speakBtn()}${talkBtn()}</div>`;
-  if (!tour.open) tour.showModal(); $('#tour-title').focus(); T.last = T.i === list.length - 1;
+  const last = T.i === list.length - 1;
+  tour.innerHTML = `<div class="tbar" data-safe><h2>Walkthrough</h2>${speakBtn()}${talkBtn()}<button class="speak" type="button" data-do="tourend" aria-label="Close">${icon('close')}</button></div><progress max="${list.length}" value="${T.i + 1}" aria-hidden="true"></progress><div class="tstep"><h3 id="tour-title" tabindex="-1">${s[1]}</h3><p id="tour-text">${s[2]}</p></div><div class="tfoot" data-safe><button class="btn" type="button" data-do="tourback" ${T.i ? '' : 'disabled'}>Back</button><p>${T.i + 1} of ${list.length}</p><button class="btn main" type="button" data-do="tournext">${last ? 'Finish' : 'Next'}</button></div>`;
+  if (!tour.open) tour.showModal(); $('#tour-title').focus(); T.last = last;
 }
+// A tap on a short message closes it, and never reaches what is behind it. So does Escape.
+$('#toast').addEventListener('click', e => { if (!e.target.closest('button')) { e.stopPropagation(); toastOff(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) toastOff(); });
+// "Press back again to leave" finds its place the same way. back.js makes it the first time it is needed.
+const noteWatch = new MutationObserver(() => { const note = $('#backnote'); if (!note) return; noteWatch.disconnect(); const put = () => { if (note.className) place(note); }; new MutationObserver(put).observe(note, { attributeFilter: ['class'] }); put(); });
+noteWatch.observe(document.body, { childList: true });
 tour.addEventListener('close', () => { hush(); const whole = T?.k === 'all'; if (T) { D.seen[T.k] = true; save(); T = null; } document.querySelectorAll('.spot').forEach(e => e.classList.remove('spot')); if (whole) tourTab('today'); scrollTo(0, 0); app.querySelector('h1')?.focus({ preventScroll: true });
   if (whole && !D.seen.setup && !installed() ) { D.seen.setup = true; save(); installSheet(); } });
 
@@ -656,7 +676,7 @@ const HELP = {
 function helpSheet() {
   const first = HELP[tab] ? tab : 'today', topics = [first, ...Object.keys(HELP).filter(x => x !== first)];
   const list = topics.map((x, i) => `<details name="help"><summary>${HELP[x][0]}${i ? '' : ' (this screen)'}</summary><div class="in">${helpList(HELP[x][1])}${TOURS[x] ? `<button data-safe class="btn" data-do="tour" data-id="${x}">Walk me through it</button>` : ''}</div></details>`).join('');
-  open('Help', `<p class="soft">Version ${VERSION}</p><button data-safe class="btn main big" data-do="tour" data-id="all">Show me the walkthrough</button><label class="sr" for="hs">Search Help</label><input id="hs" type="search" autocomplete="off" placeholder="Search Help"><div id="hl">${list}</div><div class="menu" id="hm"><button data-safe class="btn" data-do="news">What's new</button><button data-safe class="btn" data-do="setup">Put it on your phone</button><button data-safe class="btn" data-do="feedback">Feedback</button><button data-safe class="btn" data-do="credits">About this app</button></div>`);
+  open('Help', `<p class="soft">Version ${VERSION}</p><button data-safe class="btn main big" data-do="tour" data-id="all">Show me around</button><label class="sr" for="hs">Search Help</label><input id="hs" type="search" autocomplete="off" placeholder="Search Help"><div id="hl">${list}</div><div class="menu" id="hm"><button data-safe class="btn" data-do="news">What's new</button><button data-safe class="btn" data-do="setup">Put it on your phone</button><button data-safe class="btn" data-do="feedback">Feedback</button><button data-safe class="btn" data-do="credits">About this app</button></div>`);
   const plain = t => t.replace(/<[^>]+>/g, '').toLowerCase();
   $('#hs').oninput = e => {
     const q = same(e.target.value); $('#hm').hidden = !!q; if (!q) { $('#hl').innerHTML = list; return; }
