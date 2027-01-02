@@ -3,13 +3,17 @@
 self.APP = {
   id: 'needs-list',
   name: 'Needs List',
-  version: '1.5.0',
+  version: '1.6.0',
   url: 'https://jimperry-panda2770.github.io/needs-list/',
   // The address that receives feedback. It adds feedback and votes, and gives back only the ideas chosen for the voting list.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
   // The page that lists all the apps. The menu and About this app link to it.
   more: 'https://jimperry-panda2770.github.io/app-list/',
   notes: [
+    { version: '1.6.0', date: 'January 1, 2027', main: 'Short messages stay off the buttons, and the walkthrough is easier to follow.', items: [
+      'Short messages now find a place where they don’t cover a button. Tap one to close it, or have it read aloud.',
+      'In the walkthrough, Back and Next stay in the same place, and an X closes it.'
+    ] },
     { version: '1.5.0', date: 'December 30, 2026', main: 'Move an outing to another day, just this once.', items: [
       'Open Week, tap a day, then Move to another day. The time and extra things go with it.',
       'Your usual week stays the same, and you can undo the move right away.'

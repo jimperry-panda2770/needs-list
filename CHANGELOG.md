@@ -7,6 +7,22 @@ Use these headings when they apply: Added, Changed, Fixed, Removed, Security, **
 
 Versions up to 1.3.0 were copied from `version.js` when this file was started.
 
+## [1.6.0] - 2027-01-01
+
+### Added
+- Short messages close with a tap or Escape, and can be read aloud.
+- `npm run check:standards`, with this app's answers in `scripts/standards-here.json`. It only warns. The workflow and skills use it.
+
+### Changed
+- The walkthrough still points at the real parts of the screen. Its box keeps one height, with Back, the step number and Next at the bottom, and read aloud, Feedback and an X at the top.
+- `back.js`, `back.css` and `snapshot.js` are the ones from shared kit 2.3.1.
+
+### Fixed
+- With the largest text, short messages covered One thing at a time and the cards on Today. `place()` in `app.js` now looks for a place without buttons, also for "Press back again to leave".
+
+### Saved data
+- No change.
+
 ## [1.5.0] - 2026-12-30
 
 ### Added
